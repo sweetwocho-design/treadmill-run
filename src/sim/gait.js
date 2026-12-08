@@ -4,19 +4,7 @@ import {
   CADENCE_SMOOTH_SEC, CADENCE_TABLE, FOOT_LIFT_M, GAIT_BRISK_TO_RUN_KMH, GAIT_WALK_TO_BRISK_KMH,
   REF_HEIGHT_M, STANCE_RATIO,
 } from '../config.js';
-
-/** 표 [[x, y], ...]를 선형 보간한다. 범위 밖은 끝값. */
-function interpolate(table, x) {
-  if (x <= table[0][0]) return table[0][1];
-  for (let i = 1; i < table.length; i++) {
-    const [x1, y1] = table[i];
-    if (x <= x1) {
-      const [x0, y0] = table[i - 1];
-      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
-    }
-  }
-  return table[table.length - 1][1];
-}
+import { interpolate } from './math.js';
 
 /** a~b 사이에서 0→1. */
 function ramp(x, [a, b]) {

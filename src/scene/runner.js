@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ARM_SWING_DEG, ELBOW_BEND_DEG, RUNNER } from '../config.js';
+import { ELBOW_BEND_DEG, RUNNER } from '../config.js';
+import { bodyMotion } from '../sim/motion.js';
 
 const DEG = Math.PI / 180;
 
@@ -69,9 +70,11 @@ export function createRunner(scene) {
 
   scene.add(group);
   let moveBlend = 0; // 0 = 선 자세, 1 = 걸음 동작
+  const motion = { bounceAmpM: 0, bounceM: 0, leanDeg: 0, armSwingDeg: 0 };
 
   return {
     group,
+    body,
     leftFoot,
     rightFoot,
     /**
@@ -95,8 +98,13 @@ export function createRunner(scene) {
       rightFoot.position.z = -r.forwardM * moveBlend;
       rightFoot.position.y = r.liftM * moveBlend;
 
+      // 몸 반동·앞숙임 (착지 때 가장 낮음). 발은 그대로 → 박자·디딤은 걸음 모델이 정함
+      bodyMotion(s.speedKmh, s.weights, (s.cycles * 2) % 1, undefined, motion);
+      body.position.y = RUNNER.hipHeightM + motion.bounceM * moveBlend;
+      body.rotation.x = -motion.leanDeg * DEG * moveBlend; // -x 회전 = 앞(-z)으로 숙임
+
       // 팔은 반대쪽 발과 같은 박자: 왼발이 앞일 때 왼팔은 뒤
-      const swing = Math.cos(2 * Math.PI * s.phase) * mix(s.weights, ARM_SWING_DEG) * DEG * moveBlend;
+      const swing = Math.cos(2 * Math.PI * s.phase) * motion.armSwingDeg * DEG * moveBlend;
       leftArm.shoulder.rotation.x = -swing; // +x 회전 = 팔이 앞으로 (앞 = -z)
       rightArm.shoulder.rotation.x = swing;
       const bend = mix(s.weights, ELBOW_BEND_DEG) * DEG * moveBlend;

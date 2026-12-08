@@ -59,7 +59,7 @@ let lastNowMs = -1; // 기록용 시간: 숨겨져 있던 시간도 그대로 �
 const state = {
   renderCount: 0, distanceM: 0, elapsedSec: 0, speedKmh: 0, phase: 'ready',
   cameraZ: 0, drawCalls: 0, triangles: 0, spm: 0,
-  /** @type {Array<[number, number, number]>} 왼발 [월드 z, 디딤 여부, 거리] 최근 기록 */
+  /** @type {Array<number[]>} [왼발 월드 z, 디딤 여부, 거리, 몸 높이, 몸 기울기] 최근 기록 */
   footLog: [],
 };
 if (debug) window.__game = state;
@@ -94,7 +94,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
-    state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM]);
+    state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);
     if (state.footLog.length > 300) state.footLog.shift();
   }
 });

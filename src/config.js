@@ -62,9 +62,17 @@ export const RUNNER = {
   limbColor: 0x2f3e5c,
   stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
 };
-/** 팔치기(앞뒤 최대 각도, 도) · 팔꿈치 굽힘(도) — 동작별. T7에서 속도별로 다듬음 */
-export const ARM_SWING_DEG = { walk: 12, brisk: 30, run: 28 };
+/** 팔꿈치 굽힘(도) — 동작별 */
 export const ELBOW_BEND_DEG = { walk: 12, brisk: 90, run: 80 };
+
+// ── 몸 반동 (SPEC §3.2). 걷기·빠른 걸음은 고정값, 달리기는 [속도 km/h, 값] 표(사이 보간, 끝은 고정)
+export const MOTION = {
+  bounceM: { walk: 0.02, brisk: 0.03, run: [[8, 0.06], [15, 0.08]] }, // 상하 출렁임
+  leanDeg: { walk: 1, brisk: 2, run: [[8, 4], [15, 10], [25, 12]] }, // 상체 앞숙임
+  armSwingDeg: { walk: 12, brisk: 30, run: [[8, 25], [15, 45], [25, 50]] }, // 팔치기 앞뒤 최대
+};
+/** 과장 정도: 1.0 = 실제, 1.5 = 크게. 출렁임·숙임·팔치기에만 적용 (발 박자·풍경 속도는 항상 실제) */
+export const MOTION_EXAGGERATION = 1.0;
 
 // ── 속도 입력 (SPEC §3.5)
 export const SPEED_MIN_KMH = 0;
