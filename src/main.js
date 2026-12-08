@@ -96,6 +96,16 @@ if (debug && params.has('speed')) {
   controls.refresh();
 }
 
+/** 디버그 표시 값 (켜져 있을 때 0.5초마다만 불림. 매 프레임 새 함수를 만들지 않게 밖에 둠) */
+const readDebugValues = () => ({
+  spm: gait.state.spm.toFixed(0),
+  보폭: `${gait.state.stepLengthM.toFixed(2)}m`,
+  걸음새: debugPanel.gaitName(gait.state.weights),
+  키: `${settings.get().heightCm}cm`,
+  draw: renderer.info.render.calls,
+  삼각형: renderer.info.render.triangles,
+});
+
 const limiter = createFrameLimiter(TARGET_FPS);
 const timer = new Timer(); // 동작용 시간: 탭 숨김 뒤 큰 delta 방지
 timer.connect(document);
@@ -138,14 +148,7 @@ renderer.setAnimationLoop((nowMs) => {
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);
-  debugPanel.update(settings.get().showDebug, nowMs, () => ({
-    spm: gait.state.spm.toFixed(0),
-    보폭: `${gait.state.stepLengthM.toFixed(2)}m`,
-    걸음새: debugPanel.gaitName(gait.state.weights),
-    키: `${settings.get().heightCm}cm`,
-    draw: renderer.info.render.calls,
-    삼각형: renderer.info.render.triangles,
-  }));
+  debugPanel.update(settings.get().showDebug, nowMs, readDebugValues);
 
   renderer.render(scene, camera);
 

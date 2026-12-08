@@ -100,7 +100,7 @@
   - 파일: `src/ui/settings.js`, `src/ui/settings-store.js`, `index.html`, `tests/e2e/settings.spec.js`
   - 의존: T8, T9
 
-- [ ] **T13. 성능 예산·PWA manifest** (S)
+- [x] **T13. 성능 예산·PWA manifest** (S)
   - 내용: 디버그 표시에 draw call·삼각형, E2E에서 예산 검사. `manifest.webmanifest`(portrait), 아이콘.
   - 합격: draw call ≤30, 삼각형 ≤30,000, fps ≤31 / 빌드 JS gzip ≤250KB / manifest 로드 확인
   - 파일: `public/manifest.webmanifest`, `public/icons/*`, `index.html`, `tests/e2e/perf.spec.js`
