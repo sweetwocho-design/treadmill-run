@@ -10,3 +10,14 @@ export function slotCount(spacingM, behindM, aheadM) {
 export function firstSlot(distanceM, spacingM, behindM) {
   return Math.floor((distanceM - behindM) / spacingM);
 }
+
+/**
+ * 러너를 따라 움직이는 바닥 띠에 붙인 무늬를 세상에 고정하는 텍스처 offset.
+ * 눕힌 판의 무늬 좌표 = v × (띠 길이 / 칸) + offset 이고 v = (띠z − 세상z)/띠길이 + ½ 이므로,
+ * offset = −띠z / 칸 (+ 상수)이면 무늬는 세상 z에만 달려 있다. 0~1로 접어 먼 거리에서도 정밀도 유지.
+ * @param {number} stripZ 띠 중심의 z @param {number} tileM 무늬 한 칸 길이(m)
+ */
+export function groundTextureOffset(stripZ, tileM) {
+  const t = -stripZ / tileM;
+  return t - Math.floor(t);
+}

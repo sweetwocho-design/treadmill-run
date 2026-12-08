@@ -24,6 +24,13 @@ export const TREE_X_M = ROAD_WIDTH_M / 2 + 1.6;
 export const LAMP_SPACING_M = 30; // 양쪽 엇갈림 (오른쪽은 반 칸 밀림)
 export const LAMP_X_M = ROAD_WIDTH_M / 2 + 0.4;
 export const DISTANCE_MARK_SPACING_M = 500;
+// 바닥 무늬: 지나가는 무늬가 속도감을 만든다. 칸 길이가 짧을수록 촘촘(빠르게 느껴짐)
+export const GROUND = {
+  asphaltTileM: 4, // 아스팔트 결 한 칸(길이 방향)
+  sidewalkTileM: 1, // 보도블록 0.5m × 2
+  grassTileM: 4, // 잔디 깎은 줄 2m + 2m
+  anisotropy: 1, // 끔. 2만 돼도 CPU 렌더에서 프레임·터치가 느려짐(클릭 43→199ms). 속도감은 가까운 바닥이 만들므로 먼 바닥 선명도보다 발열·배터리 우선
+};
 
 // ── 카메라 (SPEC §3.3)
 export const CAMERA_BACK_M = 4.0;

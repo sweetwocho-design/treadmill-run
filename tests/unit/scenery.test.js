@@ -28,3 +28,31 @@ describe('scenery (실제 간격 배치)', () => {
     }
   });
 });
+
+import { groundTextureOffset } from '../../src/sim/scenery.js';
+
+describe('바닥 무늬를 세상에 고정 (띠는 러너를 따라가도 무늬는 제자리)', () => {
+  /** 띠 중심 z, 띠 길이 L, 무늬 한 칸 tile일 때 세상 위치 z의 무늬 좌표(0~1 반복) */
+  const patternAt = (worldZ, stripZ, L, tile) => {
+    const v = (stripZ - worldZ) / L + 0.5; // 눕힌 판의 v는 앞(-z)으로 갈수록 커짐
+    const t = v * (L / tile) + groundTextureOffset(stripZ, tile);
+    return ((t % 1) + 1) % 1;
+  };
+
+  it('띠가 어디로 옮겨 가도 같은 세상 위치의 무늬는 같다', () => {
+    const L = 150;
+    const tile = 4;
+    for (const worldZ of [-3.3, -10, -1234.5]) {
+      const a = patternAt(worldZ, -20, L, tile);
+      for (const stripZ of [-21.7, -100.25, -3000.9]) {
+        expect(patternAt(worldZ, stripZ, L, tile)).toBeCloseTo(a, 6);
+      }
+    }
+  });
+
+  it('아주 멀리 가도(42km) 값이 0~1이라 정밀도가 무너지지 않는다', () => {
+    const o = groundTextureOffset(-42195.37, 0.5);
+    expect(o).toBeGreaterThanOrEqual(0);
+    expect(o).toBeLessThan(1);
+  });
+});

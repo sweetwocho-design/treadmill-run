@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {
-  DISTANCE_MARK_SPACING_M, LAMP_SPACING_M, LAMP_X_M, LANE_DASH_LENGTH_M, LANE_DASH_SPACING_M,
+  DISTANCE_MARK_SPACING_M, GROUND, LAMP_SPACING_M, LAMP_X_M, LANE_DASH_LENGTH_M, LANE_DASH_SPACING_M,
   ROAD_WIDTH_M, SCENERY_AHEAD_M, SCENERY_BEHIND_M, SIDEWALK_WIDTH_M, TREE_SPACING_M, TREE_X_M,
 } from '../config.js';
-import { firstSlot, slotCount } from '../sim/scenery.js';
+import { firstSlot, groundTextureOffset, slotCount } from '../sim/scenery.js';
+import { asphaltTexture, grassTexture, sidewalkTexture } from './ground-textures.js';
 
 const STRIP_LENGTH_M = SCENERY_BEHIND_M + SCENERY_AHEAD_M + 20;
 const _m = new THREE.Matrix4();
@@ -12,12 +13,20 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3(1, 1, 1);
 const _yAxis = new THREE.Vector3(0, 1, 0);
 
-/** 바닥에 눕힌 긴 띠(땅·길·인도·실선). 러너를 따라 z만 옮긴다(색이 균일해 움직임이 안 보임). */
-function strip(width, color, x, y) {
+/**
+ * 바닥에 눕힌 긴 띠(땅·길·인도·실선). 러너를 따라 z만 옮긴다.
+ * 무늬(texture)가 있으면 칸 크기대로 반복하고, update 때 offset으로 무늬를 세상에 고정한다.
+ * @param {{ texture?: THREE.Texture, tileWidthM?: number, tileM?: number }} [pattern]
+ */
+function strip(width, color, x, y, pattern = {}) {
   const geo = new THREE.PlaneGeometry(width, STRIP_LENGTH_M);
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  const { texture, tileWidthM = width, tileM = 1 } = pattern;
+  if (texture) texture.repeat.set(width / tileWidthM, STRIP_LENGTH_M / tileM);
+  const mat = new THREE.MeshLambertMaterial(texture ? { map: texture } : { color });
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x, y, 0);
+  mesh.userData.tileM = texture ? tileM : 0;
   return mesh;
 }
 
@@ -102,10 +111,14 @@ export function createRoad(scene) {
   const group = new THREE.Group();
   const sideX = ROAD_WIDTH_M / 2 + SIDEWALK_WIDTH_M / 2;
   const strips = [
-    strip(220, 0x8cc56b, 0, -0.02), // 잔디
-    strip(ROAD_WIDTH_M, 0x55595e, 0, 0), // 아스팔트
-    strip(SIDEWALK_WIDTH_M, 0xd8cfc0, -sideX, 0.005),
-    strip(SIDEWALK_WIDTH_M, 0xd8cfc0, sideX, 0.005),
+    strip(220, 0x8cc56b, 0, -0.02, { texture: grassTexture(0x8cc56b), tileWidthM: GROUND.grassTileM, tileM: GROUND.grassTileM }),
+    strip(ROAD_WIDTH_M, 0x55595e, 0, 0, { texture: asphaltTexture(0x55595e), tileM: GROUND.asphaltTileM }),
+    // 인도 두 쪽은 무늬를 같이 써도 됨(offset이 같으므로)
+    ...(() => {
+      const tex = sidewalkTexture(0xd8cfc0);
+      const p = { texture: tex, tileWidthM: GROUND.sidewalkTileM, tileM: GROUND.sidewalkTileM };
+      return [strip(SIDEWALK_WIDTH_M, 0xd8cfc0, -sideX, 0.005, p), strip(SIDEWALK_WIDTH_M, 0xd8cfc0, sideX, 0.005, p)];
+    })(),
     strip(0.15, 0xffffff, -ROAD_WIDTH_M / 2 + 0.2, 0.01), // 가장자리 실선
     strip(0.15, 0xffffff, ROAD_WIDTH_M / 2 - 0.2, 0.01),
   ];
@@ -165,7 +178,10 @@ export function createRoad(scene) {
     },
     /** @param {number} distanceM 러너가 달린 거리 */
     update(distanceM) {
-      for (const s of strips) s.position.z = -distanceM - (SCENERY_AHEAD_M - SCENERY_BEHIND_M) / 2;
+      for (const s of strips) {
+        s.position.z = -distanceM - (SCENERY_AHEAD_M - SCENERY_BEHIND_M) / 2;
+        if (s.userData.tileM) s.material.map.offset.y = groundTextureOffset(s.position.z, s.userData.tileM);
+      }
       for (const p of parts) p.update(distanceM);
     },
   };
