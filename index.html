@@ -2,16 +2,31 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#8ecae6" />
     <title>트레드밀 함께 달리기</title>
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #8ecae6; }
-      #scene { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
-    </style>
+    <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>
     <canvas id="scene"></canvas>
+
+    <!-- 숫자 표시: 달리면서 곁눈으로 읽음 (SPEC §3.6) -->
+    <section id="hud" class="hud" aria-label="달리기 기록">
+      <div class="cell"><span class="label">거리</span><span class="value"><b id="hud-distance">0.00</b><small>km</small></span></div>
+      <div class="cell"><span class="label">시간</span><span class="value"><b id="hud-time">00:00</b></span></div>
+      <div class="cell"><span class="label">페이스</span><span class="value"><b id="hud-pace">--'--"</b><small>/km</small></span></div>
+      <div class="cell"><span class="label">속도</span><span class="value"><b id="hud-speed">8.0</b><small>km/h</small></span></div>
+    </section>
+
+    <!-- 속도 입력 + 시작 (SPEC §3.5). 땀 젖은 손으로 누르기 쉽게 크게 -->
+    <nav id="controls" class="controls" aria-label="속도 조절">
+      <button id="btn-minus" class="btn round" type="button" aria-label="속도 0.1 내리기">−</button>
+      <button id="btn-start" class="btn wide" type="button">시작</button>
+      <button id="btn-plus" class="btn round" type="button" aria-label="속도 0.1 올리기">+</button>
+    </nav>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,32 +1,54 @@
 import { Timer } from 'three';
-import { DEFAULT_HEIGHT_M, RUNNER_LANE_X, TARGET_FPS, TEMP_SPEED_KMH } from './config.js';
+import { DEFAULT_HEIGHT_M, RUNNER_LANE_X, TARGET_FPS } from './config.js';
 import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createGait } from './sim/gait.js';
+import { createRunState } from './sim/run-state.js';
+import { createManualSpeedSource } from './sim/speed-source.js';
+import { createControls, createToast } from './ui/controls.js';
+import { createHud } from './ui/hud.js';
 
+const SPEED_STORAGE_KEY = 'treadmill-run.speedKmh';
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
+// ── 3D
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'));
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
 const runner = createRunner(scene);
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side' ? 'side' : 'follow');
-const gait = createGait(DEFAULT_HEIGHT_M);
 
-// 임시(T6 전): 고정 속도. 디버그에서는 ?speed=로 바꿔 볼 수 있음
-const speedKmh = debug && params.has('speed') ? Number(params.get('speed')) : TEMP_SPEED_KMH;
+// ── 달리기 상태
+const gait = createGait(DEFAULT_HEIGHT_M);
+const run = createRunState();
+const speed = createManualSpeedSource(Number(localStorage.getItem(SPEED_STORAGE_KEY) ?? Number.NaN));
+speed.onChange((kmh) => localStorage.setItem(SPEED_STORAGE_KEY, String(kmh)));
+
+// ── 화면 UI
+const hud = createHud();
+const toast = createToast();
+const controls = createControls({ speed, run, toast });
+
+// 디버그: ?speed=로 속도를 정하고 바로 출발 (테스트·조절용)
+if (debug && params.has('speed')) {
+  speed.set(Number(params.get('speed')));
+  run.start();
+  controls.refresh();
+}
 
 const limiter = createFrameLimiter(TARGET_FPS);
-const timer = new Timer();
-timer.connect(document); // 탭 숨김 뒤 큰 delta 방지
+const timer = new Timer(); // 동작용 시간: 탭 숨김 뒤 큰 delta 방지
+timer.connect(document);
+let lastNowMs = -1; // 기록용 시간: 숨겨져 있던 시간도 그대로 셈
 
 // 테스트·조절용 상태 노출 (?debug=1 일 때만)
 const state = {
-  renderCount: 0, distanceM: 0, cameraZ: 0, drawCalls: 0, triangles: 0, spm: 0,
+  renderCount: 0, distanceM: 0, elapsedSec: 0, speedKmh: 0, phase: 'ready',
+  cameraZ: 0, drawCalls: 0, triangles: 0, spm: 0,
   /** @type {Array<[number, number, number]>} 왼발 [월드 z, 디딤 여부, 거리] 최근 기록 */
   footLog: [],
 };
@@ -35,22 +57,30 @@ if (debug) window.__game = state;
 renderer.setAnimationLoop((nowMs) => {
   if (!limiter.shouldRender(nowMs)) return; // 30fps 넘는 프레임은 건너뜀
   timer.update(nowMs);
-  const dtSec = timer.getDelta();
+  const animDtSec = timer.getDelta();
+  const realDtSec = lastNowMs < 0 ? 0 : (nowMs - lastNowMs) / 1000;
+  lastNowMs = nowMs;
 
-  gait.update(speedKmh, dtSec);
-  const distanceM = gait.state.distanceM;
+  const speedKmh = speed.getSpeedKmh();
+  run.update(speedKmh, realDtSec);
+  gait.update(run.running ? speedKmh : 0, animDtSec);
+
+  const distanceM = run.distanceM;
   road.update(distanceM);
-  runner.update(gait, RUNNER_LANE_X, dtSec);
+  runner.update(gait, RUNNER_LANE_X, distanceM, animDtSec);
   cameraRig.update(RUNNER_LANE_X, distanceM);
+  hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
 
   renderer.render(scene, camera);
+
   state.renderCount++;
-  state.distanceM = distanceM;
-  state.cameraZ = camera.position.z;
-  state.drawCalls = renderer.info.render.calls;
-  state.triangles = renderer.info.render.triangles;
-  state.spm = gait.state.spm;
   if (debug) {
+    Object.assign(state, {
+      distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
+      cameraZ: camera.position.z,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM]);
     if (state.footLog.length > 300) state.footLog.shift();

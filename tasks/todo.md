@@ -40,7 +40,7 @@
   - 파일: `src/scene/runner.js`, `src/main.js`, `src/config.js`, `tests/e2e/runner.spec.js`
   - 의존: T3, T4
 
-- [ ] **T6. 속도 입력 + 달리기 상태 + HUD** (M)
+- [x] **T6. 속도 입력 + 달리기 상태 + HUD** (M)
   - 내용: `SpeedSource`/`ManualSpeedSource`(0~25, 0.1 단위, 길게 누르면 초당 1.0), run-state(시간·거리 적분, 큰 dt), format, HUD 4칸(숫자 ≥40px), +/−(72px)·시작 버튼, 마지막 속도 기억. 러너·풍경 속도를 입력값에 연결.
   - 합격: 단위: 80×(+0.1)=정확히 8.0, 25 초과 거부, 8km/h 60초=133.3m, 페이스 `7'30"`·`--'--"`, 시간 형식 / E2E: + 20번 → 10.0, 25에서 + → 유지+안내 문구, 시작 3초 후 거리·시간 증가, HUD font-size ≥ 40px
   - 파일: `src/sim/speed-source.js`, `src/sim/run-state.js`, `src/sim/format.js`, `src/ui/hud.js`, `src/ui/controls.js` (+ `index.html`, `main.js`, 테스트 3개)

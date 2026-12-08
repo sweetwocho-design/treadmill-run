@@ -31,9 +31,6 @@ export const CAMERA_HEIGHT_M = 2.2;
 export const CAMERA_LOOK_AHEAD_M = 6;
 export const CAMERA_LOOK_HEIGHT_M = 0.6;
 
-// ── 임시: 속도 입력(T6) 전까지 고정 속도
-export const TEMP_SPEED_KMH = 8;
-
 // ── 걸음 모델 (SPEC §3.1) — 트레드밀 시험(T1) 후 여기 숫자만 조절
 export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키
 export const DEFAULT_HEIGHT_M = 1.70;
@@ -68,3 +65,10 @@ export const RUNNER = {
 /** 팔치기(앞뒤 최대 각도, 도) · 팔꿈치 굽힘(도) — 동작별. T7에서 속도별로 다듬음 */
 export const ARM_SWING_DEG = { walk: 12, brisk: 30, run: 28 };
 export const ELBOW_BEND_DEG = { walk: 12, brisk: 90, run: 80 };
+
+// ── 속도 입력 (SPEC §3.5)
+export const SPEED_MIN_KMH = 0;
+export const SPEED_MAX_KMH = 25; // 사람이 낼 수 없는 속도는 거부
+export const SPEED_DEFAULT_KMH = 8;
+export const SPEED_HOLD_DELAY_MS = 500; // 이만큼 누르고 있으면 연속 변경
+export const SPEED_HOLD_REPEAT_MS = 100; // 0.1km/h씩 → 초당 1.0km/h

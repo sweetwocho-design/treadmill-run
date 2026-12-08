@@ -77,15 +77,16 @@ export function createRunner(scene) {
     /**
      * @param {ReturnType<import('../sim/gait.js').createGait>} gait
      * @param {number} x 차선 위치
+     * @param {number} distanceM 기록상 달린 거리 (몸 위치)
      * @param {number} dtSec
      */
-    update(gait, x, dtSec) {
+    update(gait, x, distanceM, dtSec) {
       const s = gait.state;
       const moving = s.speedKmh > 0 ? 1 : 0;
       const k = Math.min(1, dtSec / RUNNER.stopBlendSec);
       moveBlend += Math.sign(moving - moveBlend) * Math.min(Math.abs(moving - moveBlend), k);
 
-      group.position.set(x, 0, -s.distanceM);
+      group.position.set(x, 0, -distanceM);
 
       const l = gait.foot('left');
       leftFoot.position.z = -l.forwardM * moveBlend;

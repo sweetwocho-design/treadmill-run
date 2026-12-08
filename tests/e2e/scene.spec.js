@@ -4,7 +4,7 @@ test('길과 풍경이 보이고, 카메라가 실제 속도(8km/h)로 앞으로
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&speed=8');
   await page.waitForFunction(() => window.__game?.renderCount > 5);
 
   const t0 = await page.evaluate(() => ({ z: window.__game.cameraZ, t: performance.now() }));
