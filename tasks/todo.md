@@ -5,7 +5,7 @@
 
 ## 1단계 · 기반
 
-- [ ] **T1. 프로젝트 뼈대** (S)
+- [x] **T1. 프로젝트 뼈대** (S)
   - 내용: Vite + `three@0.187.0` + Vitest + Playwright + basic-ssl 설치, `index.html`에 전체 화면 캔버스, 빈 three.js 장면(하늘색 배경).
   - 합격: `npm run dev`가 https로 뜸 / `npm test`·`npm run test:e2e` 실행됨 / E2E: 412×915에서 캔버스 표시, 콘솔 에러 0, 캡처 저장
   - 파일: `package.json`, `vite.config.js`, `playwright.config.js`, `index.html`, `src/main.js`, `.gitignore`, `tests/e2e/smoke.spec.js`
