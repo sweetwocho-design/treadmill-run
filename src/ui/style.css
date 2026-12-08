@@ -347,3 +347,21 @@ html, body {
 .food-emoji .half { opacity: 0.35; }
 .food-text { margin-top: 4px; font-size: 20px; font-weight: 700; word-break: keep-all; }
 .food-text.hint { font-size: 16px; font-weight: 500; color: var(--muted); }
+
+/* ── 시점 고르기 (3칸 버튼) */
+.segmented { display: flex; gap: 4px; padding: 4px; border-radius: 30px; background: rgba(255, 255, 255, 0.12); }
+.seg {
+  min-width: 64px;
+  height: 52px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.seg[aria-checked='true'] { background: var(--accent); color: #fff; }

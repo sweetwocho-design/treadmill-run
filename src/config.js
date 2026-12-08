@@ -42,6 +42,16 @@ export const CAMERA_FOV_FULL_SPEED_KMH = 20;
 export const CAMERA_FOV_SMOOTH_SEC = 1; // 시야 변화는 이 시간에 걸쳐 부드럽게
 export const CAMERA_SHAKE_M = 0.015; // 걸음 박자에 맞춘 상하 흔들림 최대 폭 (멀미 방지로 아주 약하게)
 
+// 시점 모드 (레이싱 게임처럼 골라 쓰기). 눈이 낮고 시야가 넓을수록 바닥이 빨리 흘러 속도감이 커진다.
+//   backM: 러너 뒤 거리(음수면 러너 머리 위치), heightM: 카메라 높이, fov: [정지, 20km/h 이상]
+//   eye 시점의 높이는 설정의 키 × eyeHeightRatio (실제 내 눈높이)
+export const CAMERA_VIEWS = {
+  follow: { label: '기본', backM: CAMERA_BACK_M, heightM: CAMERA_HEIGHT_M, lookAheadM: CAMERA_LOOK_AHEAD_M, lookHeightM: CAMERA_LOOK_HEIGHT_M, fov: [CAMERA_FOV_BASE_DEG, CAMERA_FOV_MAX_DEG], showRunner: true },
+  near: { label: '가까이', backM: 2.6, heightM: 1.45, lookAheadM: 8, lookHeightM: 0.9, fov: [62, 72], showRunner: true },
+  eye: { label: '내 눈', backM: 0, heightM: 0, eyeHeightRatio: 0.93, lookAheadM: 12, lookHeightM: -0.25, fov: [68, 80], showRunner: false },
+};
+export const CAMERA_VIEW_ORDER = ['follow', 'near', 'eye'];
+
 // ── 걸음 모델 (SPEC §3.1) — 트레드밀 시험(T1) 후 여기 숫자만 조절
 export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키
 export const DEFAULT_HEIGHT_M = 1.70;

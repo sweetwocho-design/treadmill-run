@@ -33,7 +33,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
 const runner = createRunner(scene);
-const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side' ? 'side' : 'follow');
+const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side');
 
 // ── 설정
 const settings = createSettingsStore();
@@ -59,6 +59,8 @@ const footsteps = createFootsteps();
 /** 설정을 실제 동작에 반영 (처음 1번 + 바뀔 때마다) */
 const applySettings = (s) => {
   gait.setHeight(s.heightCm / 100);
+  cameraRig.setView(s.cameraView);
+  runner.group.visible = cameraRig.showRunner; // 내 눈 시점에선 캐릭터를 숨김
   footsteps.setVolume(s.sound ? s.volume / 100 : 0);
 };
 settings.onChange(applySettings);
@@ -150,6 +152,7 @@ renderer.setAnimationLoop((nowMs) => {
     stepPhase: (gait.state.cycles * 2) % 1,
     shake: run.running && settings.get().cameraShake,
     dtSec: animDtSec,
+    userHeightM: heightM(),
   });
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
@@ -164,7 +167,8 @@ renderer.setAnimationLoop((nowMs) => {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
       kcal: burnedKcal, footsteps: footsteps.scheduledCount, audioState: footsteps.state, audioVolume: footsteps.volume,
       wakeLockRequests: wakeLock.requestCount, wakeLockActive: wakeLock.active,
-      cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
+      cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov, runnerVisible: runner.group.visible,
+      cameraView: settings.get().cameraView,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

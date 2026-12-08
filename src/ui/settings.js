@@ -42,7 +42,11 @@ export function createSettingsScreen(settings) {
     $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
   }
 
+  const viewButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg'));
+  for (const b of viewButtons) b.addEventListener('click', () => settings.set({ cameraView: b.dataset.view }));
+
   const render = (s) => {
+    for (const b of viewButtons) b.setAttribute('aria-checked', String(b.dataset.view === s.cameraView));
     $('height-value').textContent = String(s.heightCm);
     $('volume-value').textContent = String(s.volume);
     $('weight-value').textContent = s.weightKg > 0 ? String(s.weightKg) : '—';

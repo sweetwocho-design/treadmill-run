@@ -47,7 +47,7 @@ describe('설정 항목: 키·발소리·음량·디버그 표시', () => {
 
   it('기본값: 키 170cm, 발소리 켬, 음량 60, 디버그 표시 끔', () => {
     expect(createSettingsStore(storage).get()).toEqual({
-      cameraShake: true, heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false,
+      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false,
     });
   });
 
@@ -95,5 +95,17 @@ describe('설정 항목: 몸무게 (건너뛰기 가능)', () => {
     expect(store.get().weightKg).toBe(200);
     store.set({ weightKg: 29 });
     expect(store.get().weightKg).toBe(0);
+  });
+});
+
+describe('설정 항목: 시점', () => {
+  it('기본 시점은 follow, 정해진 이름만 받는다', () => {
+    const storage = memoryStorage();
+    const store = createSettingsStore(storage);
+    expect(store.get().cameraView).toBe('follow');
+    store.set({ cameraView: 'eye' });
+    expect(createSettingsStore(storage).get().cameraView).toBe('eye');
+    store.set({ cameraView: 'drone' });
+    expect(store.get().cameraView).toBe('eye');
   });
 });

@@ -26,10 +26,13 @@ export function bodyMotion(speedKmh, weights, stepPhase, exaggeration = MOTION_E
   return out;
 }
 
-/** 속도에 따른 카메라 시야각(도): 정지 55° → 20km/h 이상 63°. */
-export function cameraFovDeg(speedKmh) {
+/**
+ * 속도에 따른 카메라 시야각(도): 정지 [0] → 20km/h 이상 [1]. 기본 55° → 63°.
+ * @param {number} speedKmh @param {[number, number]} range 시점마다 다른 범위
+ */
+export function cameraFovDeg(speedKmh, range = [CAMERA_FOV_BASE_DEG, CAMERA_FOV_MAX_DEG]) {
   const t = Math.min(1, Math.max(0, speedKmh / CAMERA_FOV_FULL_SPEED_KMH));
-  return CAMERA_FOV_BASE_DEG + (CAMERA_FOV_MAX_DEG - CAMERA_FOV_BASE_DEG) * t;
+  return range[0] + (range[1] - range[0]) * t;
 }
 
 /** 걸음 박자에 맞춘 카메라 상하 흔들림(m). 착지 때 가장 낮다. 끄면 0. */

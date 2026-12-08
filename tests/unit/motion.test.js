@@ -88,3 +88,11 @@ describe('카메라 시야(FOV)·흔들림 (SPEC §3.3)', () => {
     for (const p of [0, 0.25, 0.5, 0.75]) expect(cameraShakeM(p, false)).toBe(0);
   });
 });
+
+describe('시점별 시야 범위', () => {
+  it('범위를 주면 그 범위 안에서 속도에 따라 넓어진다', () => {
+    expect(cameraFovDeg(0, [68, 80])).toBeCloseTo(68, 5);
+    expect(cameraFovDeg(10, [68, 80])).toBeCloseTo(74, 5);
+    expect(cameraFovDeg(30, [68, 80])).toBeCloseTo(80, 5);
+  });
+});
