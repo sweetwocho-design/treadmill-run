@@ -22,7 +22,7 @@
 
 ## 2단계 · 핵심 느낌 (위험 큼 → 먼저)
 
-- [ ] **T3. 길과 추적 카메라** (M)
+- [x] **T3. 길과 추적 카메라** (M)
   - 내용: 길(폭 7m)·차선 점선(3m+5m)·가로수(8m)·가로등(30m)·500m 거리 표지를 InstancedMesh로, 러너 앞 120m~뒤 20m만 재배치. 카메라: 뒤 4.0m·위 2.2m, 앞 6m 응시. 임시로 고정 8km/h로 앞으로 이동.
   - 합격: E2E 캡처에서 길·나무·가로등 보임 / 3초 후 카메라 z가 약 6.7m 이동 / draw call ≤ 30
   - 파일: `src/scene/road.js`, `src/scene/camera-rig.js`, `src/config.js`, `src/main.js`, `tests/e2e/scene.spec.js`
