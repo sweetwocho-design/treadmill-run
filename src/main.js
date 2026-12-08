@@ -15,6 +15,7 @@ import { createManualSpeedSource } from './sim/speed-source.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
+import { createFinishScreen } from './ui/finish-screen.js';
 import { createOverlay } from './ui/overlays.js';
 import { createSettingsStore } from './ui/settings-store.js';
 import { createShakeToggle } from './ui/shake-toggle.js';
@@ -58,10 +59,21 @@ const controls = createControls({
     footsteps.unlock();
     wakeLock.keepOn();
   },
+  onEnd: () => finishRun(),
 });
+const finishScreen = createFinishScreen();
+/** 완주했거나 끝냈을 때: 기록 화면 + 화면 꺼짐 방지 해제 */
+function finishRun() {
+  controls.refresh();
+  finishScreen.show(run);
+  wakeLock.release();
+}
 const rotateOverlay = createOverlay('overlay-rotate');
 const orientation = watchOrientation((landscape) => (landscape ? rotateOverlay.show() : rotateOverlay.hide()));
 const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
+
+// 디버그: ?timescale=N 시간 배속 (완주 테스트용)
+const timescale = debug && params.has('timescale') ? Number(params.get('timescale')) : 1;
 
 // 디버그: ?speed=로 속도를 정하고 바로 출발 (테스트·조절용)
 if (debug && params.has('speed')) {
@@ -87,12 +99,12 @@ if (debug) window.__game = state;
 renderer.setAnimationLoop((nowMs) => {
   if (!limiter.shouldRender(nowMs)) return; // 30fps 넘는 프레임은 건너뜀
   timer.update(nowMs);
-  const animDtSec = timer.getDelta();
-  const realDtSec = lastNowMs < 0 ? 0 : (nowMs - lastNowMs) / 1000;
+  const animDtSec = timer.getDelta() * timescale;
+  const realDtSec = lastNowMs < 0 ? 0 : ((nowMs - lastNowMs) / 1000) * timescale;
   lastNowMs = nowMs;
 
   const speedKmh = speed.getSpeedKmh();
-  run.update(speedKmh, realDtSec);
+  if (run.update(speedKmh, realDtSec) === 'finished') finishRun();
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);

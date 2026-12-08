@@ -45,5 +45,11 @@ export function createWakeLock({ onUnsupported }) {
       wanted = true;
       acquire();
     },
+    /** 달리기가 끝나면 풀어 준다(배터리). */
+    release() {
+      wanted = false;
+      sentinel?.release();
+      sentinel = null;
+    },
   };
 }

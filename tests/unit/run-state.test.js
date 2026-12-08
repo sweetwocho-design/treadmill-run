@@ -62,3 +62,61 @@ describe('달리기 상태', () => {
     expect(run.phase).toBe('running');
   });
 });
+
+describe('5km 완주와 끝내기', () => {
+  it('5000m에 닿으면 완주: 거리는 정확히 5000m, 시간은 닿은 순간에서 멈춤', () => {
+    const run = createRunState();
+    run.start();
+    let events = 0;
+    for (let i = 0; i < 2300 * 30; i++) if (run.update(8, 1 / 30) === 'finished') events++;
+    expect(events).toBe(1);
+    expect(run.phase).toBe('finished');
+    expect(run.distanceM).toBe(5000);
+    expect(run.elapsedSec).toBeCloseTo(2250, 1); // 5km ÷ 8km/h = 37분 30초
+  });
+
+  it('완주 뒤에는 시간·거리가 더 늘지 않는다', () => {
+    const run = createRunState();
+    run.start();
+    run.update(25, 720); // 한 번에 5km
+    const t = run.elapsedSec;
+    run.update(25, 10);
+    expect(run.distanceM).toBe(5000);
+    expect(run.elapsedSec).toBe(t);
+  });
+
+  it('큰 dt로 5km를 넘겨도 넘친 만큼 시간을 빼고 멈춘다', () => {
+    const run = createRunState();
+    run.start();
+    run.update(10, 1000); // 10km/h로 1000초 = 2777m
+    run.update(10, 1000); // 여기서 5000m 통과 (총 1800초 지점)
+    expect(run.elapsedSec).toBeCloseTo(1800, 3);
+  });
+
+  it('일시정지 중에 끝내면 ended, 기록은 그대로', () => {
+    const run = createRunState();
+    run.start();
+    run.update(8, 60);
+    run.pause();
+    run.end();
+    expect(run.phase).toBe('ended');
+    expect(run.distanceM).toBeCloseTo(133.33, 1);
+    run.update(8, 10);
+    expect(run.elapsedSec).toBe(60);
+  });
+
+  it('달리는 중에는 끝낼 수 없다 (실수 방지: 먼저 일시정지)', () => {
+    const run = createRunState();
+    run.start();
+    run.end();
+    expect(run.phase).toBe('running');
+  });
+
+  it('평균 속도 = 거리 ÷ 시간', () => {
+    const run = createRunState();
+    run.start();
+    run.update(10, 360);
+    expect(run.averageKmh).toBeCloseTo(10, 5);
+    expect(createRunState().averageKmh).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { SPEED_HOLD_DELAY_MS, SPEED_HOLD_REPEAT_MS, SPEED_MAX_KMH } from '../config.js';
 
-const PHASE_LABEL = { ready: '시작', running: '일시정지', paused: '이어달리기' };
+const PHASE_LABEL = { ready: '시작', running: '일시정지', paused: '이어달리기', finished: '완주', ended: '끝' };
 
 /** 짧은 안내 문구 (1.5초). */
 export function createToast() {
@@ -44,12 +44,15 @@ export function holdToRepeat(button, action) {
  *   run: ReturnType<import('../sim/run-state.js').createRunState>,
  *   toast: (message: string) => void,
  *   onStart?: () => void,
+ *   onEnd?: () => void,
  * }} deps
  */
-export function createControls({ speed, run, toast, onStart }) {
+export function createControls({ speed, run, toast, onStart, onEnd }) {
   const minus = /** @type {HTMLButtonElement} */ (document.getElementById('btn-minus'));
   const plus = /** @type {HTMLButtonElement} */ (document.getElementById('btn-plus'));
   const start = /** @type {HTMLButtonElement} */ (document.getElementById('btn-start'));
+  const end = /** @type {HTMLButtonElement} */ (document.getElementById('btn-end'));
+  const bar = /** @type {HTMLElement} */ (document.getElementById('controls'));
 
   holdToRepeat(plus, () => {
     const r = speed.step(+1);
@@ -61,7 +64,16 @@ export function createControls({ speed, run, toast, onStart }) {
   function refresh() {
     start.textContent = PHASE_LABEL[run.phase];
     start.dataset.phase = run.phase;
+    end.hidden = run.phase !== 'paused';
+    bar.hidden = run.done;
   }
+
+  end.addEventListener('click', () => {
+    if (!window.confirm('달리기를 끝낼까요?')) return; // 확인 1번
+    run.end();
+    refresh();
+    onEnd?.();
+  });
 
   start.addEventListener('click', () => {
     if (run.phase === 'ready') {

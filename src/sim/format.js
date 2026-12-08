@@ -9,7 +9,7 @@ export function formatDistanceKm(m) {
 
 /** 경과 시간(초) → "mm:ss", 1시간부터 "h:mm:ss". */
 export function formatTime(sec) {
-  const s = Math.floor(sec);
+  const s = Math.floor(sec + 1e-6); // 719.9999…초가 11:59로 보이지 않게
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   return h > 0 ? `${h}:${pad2(m)}:${pad2(s % 60)}` : `${pad2(m)}:${pad2(s % 60)}`;

@@ -138,6 +138,8 @@ html, body {
   touch-action: manipulation;
 }
 
+.chip-left { right: auto; left: 10px; }
+.chip[hidden] { display: none; }
 .chip[aria-pressed='false'] { color: var(--muted); text-decoration: line-through; }
 .chip:active { transform: scale(0.96); }
 
@@ -256,4 +258,26 @@ html, body {
 .overlay[hidden] { display: none; }
 .overlay-icon { font-size: 56px; }
 .overlay p { margin: 0; font-size: 28px; font-weight: 800; }
-.overlay small { font-size: 18px; color: var(--muted); }
+.overlay small { font-size: 18px; color: var(--muted); word-break: keep-all; }
+
+.summary {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+  width: min(320px, 100%);
+}
+
+.summary div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.summary dt { font-size: 17px; font-weight: 600; color: var(--muted); }
+.summary dd { margin: 0; font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.summary dd small { font-size: 15px; color: var(--muted); margin-left: 4px; }
+.overlay .btn.wide { margin-top: 16px; }
+.controls[hidden] { display: none; }

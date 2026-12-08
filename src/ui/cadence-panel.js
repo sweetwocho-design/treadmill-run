@@ -21,10 +21,10 @@ export function createCadencePanel(target, context) {
 
   let lastKey = '';
   return {
-    /** @param {'ready' | 'running' | 'paused'} phase */
+    /** @param {import('../sim/run-state.js').RunPhase} phase */
     update(phase) {
       const { speedKmh, heightM } = context();
-      const visible = phase !== 'running';
+      const visible = phase === 'ready' || phase === 'paused';
       const spm = target.effective(speedKmh, heightM);
       const custom = target.custom !== null;
       const key = `${visible}|${spm}|${custom}`;

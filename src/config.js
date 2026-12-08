@@ -97,3 +97,6 @@ export const FOOTSTEP = {
   lowpassHz: { left: 950, right: 820 }, // 좌우 소리 살짝 다르게
   thumpHz: 85, // 바닥 울림
 };
+
+// ── 코스 (0단계: 평평한 직선 5km)
+export const COURSE_LENGTH_M = 5000;

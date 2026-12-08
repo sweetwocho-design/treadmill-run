@@ -88,7 +88,7 @@
   - 파일: `src/platform/wake-lock.js`, `src/platform/orientation.js`, `src/ui/overlays.js`, `src/main.js`, `tests/e2e/platform.spec.js`
   - 의존: T6
 
-- [ ] **T11. 완주 멈춤·일시정지·끝내기** (S)
+- [x] **T11. 완주 멈춤·일시정지·끝내기** (S)
   - 내용: 5000m에서 시간·거리 정지, 러너 감속 후 정지, 완주 화면(시간·평균 페이스). 일시정지/이어달리기, 끝내기(확인 1번).
   - 합격: 단위: 5000m 완주 이벤트 1번, 이후 고정 / E2E(`?timescale`): 완주 화면 표시 후 2초간 값 불변 / 일시정지 2초간 거리 불변
   - 파일: `src/sim/run-state.js`, `src/ui/overlays.js`, `src/ui/controls.js`, `src/scene/runner.js`, `tests/e2e/finish.spec.js`

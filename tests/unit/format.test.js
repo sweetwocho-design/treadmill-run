@@ -20,6 +20,7 @@ describe('숫자 표시 형식', () => {
     expect(formatTime(3599)).toBe('59:59');
     expect(formatTime(3600)).toBe('1:00:00');
     expect(formatTime(3725)).toBe('1:02:05');
+    expect(formatTime(719.9999999)).toBe('12:00'); // 소수 계산 오차로 1초 깎이지 않게
   });
 
   it('거리 (km, 소수 2자리, 내림)', () => {
