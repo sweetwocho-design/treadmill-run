@@ -1,3 +1,4 @@
+import { WEIGHT_KG } from '../config.js';
 import { holdToRepeat } from './controls.js';
 import { createOverlay } from './overlays.js';
 
@@ -24,6 +25,15 @@ export function createSettingsScreen(settings) {
   };
   holdToRepeat($('btn-height-minus'), () => nudge('heightCm', -1));
   holdToRepeat($('btn-height-plus'), () => nudge('heightCm', 1));
+  // 몸무게: 입력 안 함(—)에서 +를 누르면 60kg부터, 30kg에서 −를 누르면 다시 입력 안 함
+  holdToRepeat($('btn-weight-minus'), () => settings.get().weightKg > 0 && nudge('weightKg', -1));
+  holdToRepeat($('btn-weight-plus'), () => {
+    if (settings.get().weightKg === 0) {
+      settings.set({ weightKg: WEIGHT_KG.firstPick });
+      return false; // 첫 누름은 60에서 멈춤(길게 눌러도 휙 지나가지 않게)
+    }
+    return nudge('weightKg', 1);
+  });
   holdToRepeat($('btn-volume-minus'), () => nudge('volume', -VOLUME_STEP));
   holdToRepeat($('btn-volume-plus'), () => nudge('volume', VOLUME_STEP));
 
@@ -35,6 +45,8 @@ export function createSettingsScreen(settings) {
   const render = (s) => {
     $('height-value').textContent = String(s.heightCm);
     $('volume-value').textContent = String(s.volume);
+    $('weight-value').textContent = s.weightKg > 0 ? String(s.weightKg) : '—';
+    $('weight-unit').hidden = s.weightKg === 0;
     for (const [id, key] of Object.entries(toggles)) {
       $(id).setAttribute('aria-pressed', String(s[key]));
       $(id).textContent = s[key] ? '켬' : '끔';

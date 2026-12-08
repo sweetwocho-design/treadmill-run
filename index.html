@@ -72,6 +72,14 @@
           </div>
         </div>
         <div class="setting">
+          <span>몸무게</span>
+          <div class="stepper">
+            <button id="btn-weight-minus" class="btn round small" type="button" aria-label="몸무게 1kg 줄이기">−</button>
+            <b><span id="weight-value">—</span><small id="weight-unit" hidden>kg</small></b>
+            <button id="btn-weight-plus" class="btn round small" type="button" aria-label="몸무게 1kg 늘리기">+</button>
+          </div>
+        </div>
+        <div class="setting">
           <span>카메라 흔들림</span>
           <button id="toggle-shake" class="toggle" type="button" aria-pressed="true">켬</button>
         </div>
@@ -104,6 +112,10 @@
         <div><dt>거리</dt><dd><span id="finish-distance">0.00</span><small>km</small></dd></div>
         <div><dt>평균 페이스</dt><dd><span id="finish-pace">--'--"</span><small>/km</small></dd></div>
       </dl>
+      <div id="finish-food" class="food" aria-live="polite">
+        <div id="food-emoji" class="food-emoji" aria-hidden="true"></div>
+        <div id="food-text" class="food-text"></div>
+      </div>
       <small>트레드밀 기록이라 실제 길보다 쉬울 수 있어요</small>
       <button id="btn-again" class="btn wide" type="button">다시 달리기</button>
     </div>

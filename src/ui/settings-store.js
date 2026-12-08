@@ -1,14 +1,14 @@
 // 설정 저장 (localStorage). 값이 깨져 있거나 범위 밖이면 기본값·범위 안으로.
-import { HEIGHT_CM } from '../config.js';
+import { HEIGHT_CM, WEIGHT_KG } from '../config.js';
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean, heightCm: number, sound: boolean, volume: number, showDebug: boolean }} Settings */
+/** @typedef {{ cameraShake: boolean, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true, heightCm: HEIGHT_CM.default, sound: true, volume: 60, showDebug: false };
+const DEFAULTS = { cameraShake: true, heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false };
 
 /** 숫자 항목의 허용 범위 */
-const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], volume: [0, 100] };
+const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100] };
 
 /**
  * 형식이 맞는 값만 받아들인다. 숫자는 정수로 반올림해 범위 안으로.
@@ -24,6 +24,7 @@ function sanitize(raw, base = DEFAULTS) {
         if (!Number.isFinite(v)) continue;
         const [lo, hi] = RANGES[key];
         out[key] = Math.min(hi, Math.max(lo, Math.round(v)));
+        if (key === 'weightKg' && out[key] < WEIGHT_KG.min) out[key] = 0; // 30kg 아래 = 입력 안 함
       } else out[key] = v;
     }
   }

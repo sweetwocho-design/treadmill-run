@@ -6,6 +6,7 @@ import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
+import { kcalPerMin } from './sim/calories.js';
 import { createGait, nextStrike } from './sim/gait.js';
 import { createFootsteps } from './platform/audio.js';
 import { watchOrientation } from './platform/orientation.js';
@@ -77,9 +78,10 @@ const controls = createControls({
 });
 const finishScreen = createFinishScreen();
 /** 완주했거나 끝냈을 때: 기록 화면 + 화면 꺼짐 방지 해제 */
+let burnedKcal = 0; // 소모 칼로리(몸무게를 넣었을 때만 쌓임)
 function finishRun() {
   controls.refresh();
-  finishScreen.show(run);
+  finishScreen.show(run, burnedKcal, settings.get().weightKg > 0);
   wakeLock.release();
 }
 const rotateOverlay = createOverlay('overlay-rotate');
@@ -128,7 +130,11 @@ renderer.setAnimationLoop((nowMs) => {
   lastNowMs = nowMs;
 
   const speedKmh = speed.getSpeedKmh();
-  if (run.update(speedKmh, realDtSec) === 'finished') finishRun();
+  const elapsedBefore = run.elapsedSec;
+  const event = run.update(speedKmh, realDtSec);
+  // 실제로 기록된 시간만큼만(완주 순간 잘린 시간 반영) 칼로리를 더함
+  burnedKcal += (kcalPerMin(speedKmh, settings.get().weightKg) * (run.elapsedSec - elapsedBefore)) / 60;
+  if (event === 'finished') finishRun();
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
@@ -156,7 +162,7 @@ renderer.setAnimationLoop((nowMs) => {
   if (debug) {
     Object.assign(state, {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
-      footsteps: footsteps.scheduledCount, audioState: footsteps.state, audioVolume: footsteps.volume,
+      kcal: burnedKcal, footsteps: footsteps.scheduledCount, audioState: footsteps.state, audioVolume: footsteps.volume,
       wakeLockRequests: wakeLock.requestCount, wakeLockActive: wakeLock.active,
       cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,

@@ -340,3 +340,10 @@ html, body {
 }
 
 .debug-panel[hidden] { display: none; }
+
+/* ── 완주 화면: 칼로리를 음식으로 */
+.food { margin-top: 4px; }
+.food-emoji { font-size: 40px; line-height: 1.1; letter-spacing: 2px; }
+.food-emoji .half { opacity: 0.35; }
+.food-text { margin-top: 4px; font-size: 20px; font-weight: 700; word-break: keep-all; }
+.food-text.hint { font-size: 16px; font-weight: 500; color: var(--muted); }

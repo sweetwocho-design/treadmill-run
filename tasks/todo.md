@@ -106,6 +106,10 @@
   - 파일: `public/manifest.webmanifest`, `public/icons/*`, `index.html`, `tests/e2e/perf.spec.js`
   - 의존: T12
 
+- [x] **T13.5 몸무게·칼로리를 음식으로** (S) — 사용자 추가 요청(SPEC §11-8)
+  - 내용: 설정에 몸무게(선택), 완주 화면에 태운 칼로리를 음식 그림으로
+  - 합격: 단위 — ACSM 공식 값, 음식 개수 오차 15% 이내 / E2E — 70kg 8km/h 5km ≈ 396kcal, 음식 문장 표시, 몸무게 없으면 안내, 저장 유지
+
 - [ ] **T14. 트레드밀 합격 시험 기록지** (XS)
   - 내용: `docs/acceptance-log.md` — SPEC §8.4 준비물·T1~T5 표·배터리·조절한 값 기록 칸. 폰 접속 방법 안내.
   - 합격: 문서 존재, SPEC §8.4와 항목 일치
