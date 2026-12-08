@@ -57,3 +57,34 @@ describe('몸 반동·숙임·팔치기 (SPEC §3.2)', () => {
     expect(big.armSwingDeg).toBeCloseTo(base.armSwingDeg * 2, 5);
   });
 });
+
+import { cameraFovDeg, cameraShakeM } from '../../src/sim/motion.js';
+
+describe('카메라 시야(FOV)·흔들림 (SPEC §3.3)', () => {
+  it('정지 55° → 20km/h 이상 63°, 사이는 선형', () => {
+    expect(cameraFovDeg(0)).toBeCloseTo(55, 5);
+    expect(cameraFovDeg(10)).toBeCloseTo(59, 5);
+    expect(cameraFovDeg(20)).toBeCloseTo(63, 5);
+    expect(cameraFovDeg(25)).toBeCloseTo(63, 5);
+  });
+
+  it('속도가 오르면 시야가 넓어진다', () => {
+    for (let v = 0; v < 20; v += 0.5) expect(cameraFovDeg(v + 0.5)).toBeGreaterThan(cameraFovDeg(v));
+  });
+
+  it('흔들림은 최대 1.5cm, 착지 때 가장 낮다', () => {
+    let max = -1;
+    let min = 1;
+    for (let p = 0; p < 1; p += 0.01) {
+      const y = cameraShakeM(p, true);
+      max = Math.max(max, y);
+      min = Math.min(min, y);
+    }
+    expect(max - min).toBeCloseTo(0.015, 3);
+    expect(cameraShakeM(0, true)).toBeCloseTo(min, 5);
+  });
+
+  it('흔들림을 끄면 0', () => {
+    for (const p of [0, 0.25, 0.5, 0.75]) expect(cameraShakeM(p, false)).toBe(0);
+  });
+});

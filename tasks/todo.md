@@ -65,7 +65,7 @@
   - 파일: `src/sim/motion.js`, `src/scene/runner.js`, `src/config.js`, `tests/unit/motion.test.js`
   - 의존: T5, T6
 
-- [ ] **T8. FOV·카메라 흔들림·흔들림 토글** (S)
+- [x] **T8. FOV·카메라 흔들림·흔들림 토글** (S)
   - 내용: FOV 55°→63°(1초 부드럽게), 흔들림 ≤1.5cm(카메라는 러너 평균 높이 추적), 달리기 화면 구석 토글(≥56px), `localStorage` 저장(처음 기본 켜짐).
   - 합격: 단위: 흔들림 끄면 0, FOV 상한 / E2E: 토글로 끄기 → 새로고침 후 유지 → 다시 켜기
   - 파일: `src/scene/camera-rig.js`, `src/sim/motion.js`, `src/ui/settings-store.js`, `src/ui/controls.js`, `tests/e2e/shake.spec.js`

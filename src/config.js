@@ -30,6 +30,10 @@ export const CAMERA_BACK_M = 4.0;
 export const CAMERA_HEIGHT_M = 2.2;
 export const CAMERA_LOOK_AHEAD_M = 6;
 export const CAMERA_LOOK_HEIGHT_M = 0.6;
+export const CAMERA_FOV_MAX_DEG = 63; // 이 속도 이상에서 시야가 가장 넓음
+export const CAMERA_FOV_FULL_SPEED_KMH = 20;
+export const CAMERA_FOV_SMOOTH_SEC = 1; // 시야 변화는 이 시간에 걸쳐 부드럽게
+export const CAMERA_SHAKE_M = 0.015; // 걸음 박자에 맞춘 상하 흔들림 최대 폭 (멀미 방지로 아주 약하게)
 
 // ── 걸음 모델 (SPEC §3.1) — 트레드밀 시험(T1) 후 여기 숫자만 조절
 export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키

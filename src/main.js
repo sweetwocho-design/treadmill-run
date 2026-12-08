@@ -12,6 +12,8 @@ import { createManualSpeedSource } from './sim/speed-source.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
+import { createSettingsStore } from './ui/settings-store.js';
+import { createShakeToggle } from './ui/shake-toggle.js';
 
 const SPEED_STORAGE_KEY = 'treadmill-run.speedKmh';
 const CADENCE_STORAGE_KEY = 'treadmill-run.targetSpm';
@@ -38,7 +40,9 @@ cadenceTarget.onChange((spm) => {
 });
 
 // ── 화면 UI
+const settings = createSettingsStore();
 const hud = createHud();
+createShakeToggle(settings);
 const toast = createToast();
 const controls = createControls({ speed, run, toast });
 const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
@@ -57,7 +61,7 @@ let lastNowMs = -1; // 기록용 시간: 숨겨져 있던 시간도 그대로 �
 
 // 테스트·조절용 상태 노출 (?debug=1 일 때만)
 const state = {
-  renderCount: 0, distanceM: 0, elapsedSec: 0, speedKmh: 0, phase: 'ready',
+  renderCount: 0, dashRotation: 0, distanceM: 0, elapsedSec: 0, speedKmh: 0, phase: 'ready',
   cameraZ: 0, drawCalls: 0, triangles: 0, spm: 0,
   /** @type {Array<number[]>} [왼발 월드 z, 디딤 여부, 거리, 몸 높이, 몸 기울기] 최근 기록 */
   footLog: [],
@@ -79,7 +83,14 @@ renderer.setAnimationLoop((nowMs) => {
   const distanceM = run.distanceM;
   road.update(distanceM);
   runner.update(gait, RUNNER_LANE_X, distanceM, animDtSec);
-  cameraRig.update(RUNNER_LANE_X, distanceM);
+  cameraRig.update({
+    runnerX: RUNNER_LANE_X,
+    distanceM,
+    speedKmh: run.running ? speedKmh : 0,
+    stepPhase: (gait.state.cycles * 2) % 1,
+    shake: run.running && settings.get().cameraShake,
+    dtSec: animDtSec,
+  });
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
 
@@ -89,7 +100,8 @@ renderer.setAnimationLoop((nowMs) => {
   if (debug) {
     Object.assign(state, {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
-      cameraZ: camera.position.z,
+      cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
+      dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
     });

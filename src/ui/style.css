@@ -120,6 +120,27 @@ html, body {
 
 .btn.wide[data-phase='running'] { background: var(--panel); }
 
+/* ── 흔들림 토글 (HUD 아래 오른쪽) */
+.chip {
+  position: fixed;
+  right: 10px;
+  top: calc(var(--safe-top) + 186px);
+  min-width: 56px;
+  height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.chip[aria-pressed='false'] { color: var(--muted); text-decoration: line-through; }
+.chip:active { transform: scale(0.96); }
+
 /* ── 목표 케이던스 */
 .cadence-panel {
   position: fixed;
@@ -199,7 +220,7 @@ html, body {
 .toast {
   position: fixed;
   left: 50%;
-  top: calc(var(--safe-top) + 196px);
+  top: calc(var(--safe-top) + 252px);
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   padding: 12px 18px;

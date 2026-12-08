@@ -46,6 +46,8 @@ function repeated(geo, mat, spacingM, rows, jitter = null) {
           const slot = first + k;
           const d = slot * spacingM + row.offsetM;
           _p.set(row.x, 0, -d);
+          _q.identity(); // 공유 회전·크기 초기화: 다른 묶음(나무)의 무작위 회전이 남지 않게
+          _s.set(1, 1, 1);
           if (jitter) jitter(slot, row, _p, _q, _s);
           _m.compose(_p, _q, _s);
           mesh.setMatrixAt(i++, _m);
@@ -148,6 +150,19 @@ export function createRoad(scene) {
   scene.add(group);
 
   return {
+    /** 디버그: 점선 묶음에서 회전이 가장 큰 인스턴스의 회전량(사원수 xyz 크기) */
+    dashRotation() {
+      let worst = 0;
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const v = new THREE.Vector3();
+      for (let i = 0; i < dashes.mesh.count; i++) {
+        dashes.mesh.getMatrixAt(i, m);
+        m.decompose(v, q, v);
+        worst = Math.max(worst, Math.hypot(q.x, q.y, q.z));
+      }
+      return worst;
+    },
     /** @param {number} distanceM 러너가 달린 거리 */
     update(distanceM) {
       for (const s of strips) s.position.z = -distanceM - (SCENERY_AHEAD_M - SCENERY_BEHIND_M) / 2;

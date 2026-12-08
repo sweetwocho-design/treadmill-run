@@ -24,3 +24,11 @@ test('길과 풍경이 보이고, 카메라가 실제 속도(8km/h)로 앞으로
   await page.screenshot({ path: 'tests/e2e/screenshots/t3-road.png' });
   expect(errors).toEqual([]);
 });
+
+test('오래 달려도 차선 점선은 길 방향 그대로다 (회전 없음)', async ({ page }) => {
+  await page.goto('/?debug=1&speed=20');
+  await page.waitForFunction(() => window.__game?.renderCount > 120); // 점선이 여러 번 재배치된 뒤
+  const rotated = await page.evaluate(() => window.__game.dashRotation);
+  expect(rotated).toBeLessThan(1e-6);
+  await page.screenshot({ path: 'tests/e2e/screenshots/t8-dashes-after-run.png' });
+});

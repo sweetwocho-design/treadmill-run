@@ -1,5 +1,7 @@
 // 몸 반동·상체 숙임·팔치기 (SPEC §3.2). 박자는 걸음 모델이 정하고, 여기서는 크기만 정한다.
-import { MOTION, MOTION_EXAGGERATION } from '../config.js';
+import {
+  CAMERA_FOV_BASE_DEG, CAMERA_FOV_FULL_SPEED_KMH, CAMERA_FOV_MAX_DEG, CAMERA_SHAKE_M, MOTION, MOTION_EXAGGERATION,
+} from '../config.js';
 import { interpolate } from './math.js';
 
 /** 동작별 값을 섞는다. 달리기 값은 속도 표에서 읽는다. */
@@ -22,4 +24,16 @@ export function bodyMotion(speedKmh, weights, stepPhase, exaggeration = MOTION_E
   out.leanDeg = blend(MOTION.leanDeg, speedKmh, weights) * exaggeration;
   out.armSwingDeg = blend(MOTION.armSwingDeg, speedKmh, weights) * exaggeration;
   return out;
+}
+
+/** 속도에 따른 카메라 시야각(도): 정지 55° → 20km/h 이상 63°. */
+export function cameraFovDeg(speedKmh) {
+  const t = Math.min(1, Math.max(0, speedKmh / CAMERA_FOV_FULL_SPEED_KMH));
+  return CAMERA_FOV_BASE_DEG + (CAMERA_FOV_MAX_DEG - CAMERA_FOV_BASE_DEG) * t;
+}
+
+/** 걸음 박자에 맞춘 카메라 상하 흔들림(m). 착지 때 가장 낮다. 끄면 0. */
+export function cameraShakeM(stepPhase, enabled) {
+  if (!enabled) return 0;
+  return CAMERA_SHAKE_M * (0.5 - 0.5 * Math.cos(2 * Math.PI * stepPhase));
 }
