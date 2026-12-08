@@ -11,7 +11,7 @@
   - 파일: `package.json`, `vite.config.js`, `playwright.config.js`, `index.html`, `src/main.js`, `.gitignore`, `tests/e2e/smoke.spec.js`
   - 의존: 없음
 
-- [ ] **T2. 렌더러 설정 + 30fps 제한** (S)
+- [x] **T2. 렌더러 설정 + 30fps 제한** (S)
   - 내용: `renderer.js`(antialias 끔, low-power, pixelRatio ≤1.5, 안개 120m, 조명, 크기 조절), `frame-limiter.js`, `THREE.Timer` 연결, `config.js` 시작.
   - 합격: 단위: 120Hz·60Hz 입력 → 초당 렌더 30±1 / E2E: 5초간 렌더 횟수 ≤ 155
   - 파일: `src/scene/renderer.js`, `src/sim/frame-limiter.js`, `src/config.js`, `src/main.js`, `tests/unit/frame-limiter.test.js`
