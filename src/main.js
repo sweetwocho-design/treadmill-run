@@ -1,5 +1,5 @@
 import { Timer } from 'three';
-import { DEFAULT_HEIGHT_M, RUNNER_LANE_X, TARGET_FPS } from './config.js';
+import { RUNNER_LANE_X, TARGET_FPS } from './config.js';
 import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
@@ -17,6 +17,8 @@ import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createFinishScreen } from './ui/finish-screen.js';
 import { createOverlay } from './ui/overlays.js';
+import { createDebugPanel } from './ui/debug-panel.js';
+import { createSettingsScreen } from './ui/settings.js';
 import { createSettingsStore } from './ui/settings-store.js';
 import { createShakeToggle } from './ui/shake-toggle.js';
 
@@ -32,8 +34,12 @@ const road = createRoad(scene);
 const runner = createRunner(scene);
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side' ? 'side' : 'follow');
 
+// ── 설정
+const settings = createSettingsStore();
+const heightM = () => settings.get().heightCm / 100;
+
 // ── 달리기 상태
-const gait = createGait(DEFAULT_HEIGHT_M);
+const gait = createGait(heightM());
 const run = createRunState();
 const speed = createManualSpeedSource(Number(localStorage.getItem(SPEED_STORAGE_KEY) ?? Number.NaN));
 speed.onChange((kmh) => localStorage.setItem(SPEED_STORAGE_KEY, String(kmh)));
@@ -45,11 +51,19 @@ cadenceTarget.onChange((spm) => {
 });
 
 // ── 화면 UI
-const settings = createSettingsStore();
 const hud = createHud();
 createShakeToggle(settings);
 const toast = createToast();
 const footsteps = createFootsteps();
+/** 설정을 실제 동작에 반영 (처음 1번 + 바뀔 때마다) */
+const applySettings = (s) => {
+  gait.setHeight(s.heightCm / 100);
+  footsteps.setVolume(s.sound ? s.volume / 100 : 0);
+};
+settings.onChange(applySettings);
+applySettings(settings.get());
+const settingsScreen = createSettingsScreen(settings);
+const debugPanel = createDebugPanel();
 const wakeLock = createWakeLock({ onUnsupported: (msg) => toast(msg, 4000) });
 const controls = createControls({
   speed,
@@ -70,7 +84,7 @@ function finishRun() {
 }
 const rotateOverlay = createOverlay('overlay-rotate');
 const orientation = watchOrientation((landscape) => (landscape ? rotateOverlay.show() : rotateOverlay.hide()));
-const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
+const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: heightM() }));
 
 // 디버그: ?timescale=N 시간 배속 (완주 테스트용)
 const timescale = debug && params.has('timescale') ? Number(params.get('timescale')) : 1;
@@ -123,6 +137,15 @@ renderer.setAnimationLoop((nowMs) => {
   });
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
+  settingsScreen.update(run.phase);
+  debugPanel.update(settings.get().showDebug, nowMs, () => ({
+    spm: gait.state.spm.toFixed(0),
+    보폭: `${gait.state.stepLengthM.toFixed(2)}m`,
+    걸음새: debugPanel.gaitName(gait.state.weights),
+    키: `${settings.get().heightCm}cm`,
+    draw: renderer.info.render.calls,
+    삼각형: renderer.info.render.triangles,
+  }));
 
   renderer.render(scene, camera);
 
@@ -130,7 +153,7 @@ renderer.setAnimationLoop((nowMs) => {
   if (debug) {
     Object.assign(state, {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
-      footsteps: footsteps.scheduledCount, audioState: footsteps.state,
+      footsteps: footsteps.scheduledCount, audioState: footsteps.state, audioVolume: footsteps.volume,
       wakeLockRequests: wakeLock.requestCount, wakeLockActive: wakeLock.active,
       cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,

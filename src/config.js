@@ -38,6 +38,7 @@ export const CAMERA_SHAKE_M = 0.015; // 걸음 박자에 맞춘 상하 흔들림
 // ── 걸음 모델 (SPEC §3.1) — 트레드밀 시험(T1) 후 여기 숫자만 조절
 export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키
 export const DEFAULT_HEIGHT_M = 1.70;
+export const HEIGHT_CM = { min: 140, max: 210, default: 170 }; // 설정 화면에서 고르는 키
 /** [속도 km/h, 케이던스 spm] — 키 170cm 기준, 사이는 선형 보간. 걸음 길이가 속도에 단조 증가하도록 맞춤 */
 export const CADENCE_TABLE = [
   [3, 100], [5, 118], [6.5, 138], // 걷기 → 빠른 걸음

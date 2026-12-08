@@ -40,3 +40,41 @@ describe('설정 저장', () => {
     expect(seen).toEqual([false]);
   });
 });
+
+describe('설정 항목: 키·발소리·음량·디버그 표시', () => {
+  let storage;
+  beforeEach(() => { storage = memoryStorage(); });
+
+  it('기본값: 키 170cm, 발소리 켬, 음량 60, 디버그 표시 끔', () => {
+    expect(createSettingsStore(storage).get()).toEqual({
+      cameraShake: true, heightCm: 170, sound: true, volume: 60, showDebug: false,
+    });
+  });
+
+  it('키는 140~210cm 정수로 맞춘다', () => {
+    const store = createSettingsStore(storage);
+    store.set({ heightCm: 250 });
+    expect(store.get().heightCm).toBe(210);
+    store.set({ heightCm: 100 });
+    expect(store.get().heightCm).toBe(140);
+    store.set({ heightCm: 182.6 });
+    expect(store.get().heightCm).toBe(183);
+    store.set({ heightCm: Number.NaN });
+    expect(store.get().heightCm).toBe(183); // 이상한 값은 무시
+  });
+
+  it('음량은 0~100', () => {
+    const store = createSettingsStore(storage);
+    store.set({ volume: 130 });
+    expect(store.get().volume).toBe(100);
+    store.set({ volume: -10 });
+    expect(store.get().volume).toBe(0);
+  });
+
+  it('저장된 키가 범위 밖이면 범위 안으로', () => {
+    storage.setItem('treadmill-run.settings', '{"heightCm":90,"volume":"loud"}');
+    const s = createSettingsStore(storage).get();
+    expect(s.heightCm).toBe(140);
+    expect(s.volume).toBe(60);
+  });
+});

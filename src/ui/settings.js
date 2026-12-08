@@ -1,0 +1,55 @@
+import { holdToRepeat } from './controls.js';
+import { createOverlay } from './overlays.js';
+
+const VOLUME_STEP = 10;
+
+/**
+ * 설정 화면: 키, 카메라 흔들림, 발소리 켜기/끄기·음량, 디버그 표시. 바꾸는 즉시 저장.
+ * 여는 버튼은 출발 전·일시정지 때만 보인다(달리는 중엔 만질 일 없게).
+ * @param {ReturnType<import('./settings-store.js').createSettingsStore>} settings
+ */
+export function createSettingsScreen(settings) {
+  const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  const overlay = createOverlay('overlay-settings');
+  const openButton = /** @type {HTMLButtonElement} */ ($('btn-settings'));
+
+  openButton.addEventListener('click', () => overlay.show());
+  $('btn-settings-close').addEventListener('click', () => overlay.hide());
+
+  /** 값을 바꾸고, 실제로 바뀌었으면 true (끝에 닿으면 길게 누르기 반복 멈춤) */
+  const nudge = (key, delta) => {
+    const before = settings.get()[key];
+    settings.set({ [key]: before + delta });
+    return settings.get()[key] !== before;
+  };
+  holdToRepeat($('btn-height-minus'), () => nudge('heightCm', -1));
+  holdToRepeat($('btn-height-plus'), () => nudge('heightCm', 1));
+  holdToRepeat($('btn-volume-minus'), () => nudge('volume', -VOLUME_STEP));
+  holdToRepeat($('btn-volume-plus'), () => nudge('volume', VOLUME_STEP));
+
+  const toggles = { 'toggle-shake': 'cameraShake', 'toggle-sound': 'sound', 'toggle-debug': 'showDebug' };
+  for (const [id, key] of Object.entries(toggles)) {
+    $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
+  }
+
+  const render = (s) => {
+    $('height-value').textContent = String(s.heightCm);
+    $('volume-value').textContent = String(s.volume);
+    for (const [id, key] of Object.entries(toggles)) {
+      $(id).setAttribute('aria-pressed', String(s[key]));
+      $(id).textContent = s[key] ? '켬' : '끔';
+    }
+  };
+  settings.onChange(render);
+  render(settings.get());
+
+  return {
+    get visible() { return overlay.visible; },
+    /** @param {import('../sim/run-state.js').RunPhase} phase */
+    update(phase) {
+      const canOpen = phase === 'ready' || phase === 'paused';
+      if (openButton.hidden === canOpen) openButton.hidden = !canOpen;
+      if (!canOpen && overlay.visible) overlay.hide();
+    },
+  };
+}

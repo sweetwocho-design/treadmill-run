@@ -11,13 +11,14 @@ export function createFootsteps() {
   let noise = null;
   let lastScheduledStep = -1;
   let scheduledCount = 0;
+  let volume = FOOTSTEP.volume; // 0~1, 0이면 소리 끔
 
   function build() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = FOOTSTEP.volume;
+    master.gain.value = volume;
     master.connect(ctx.destination);
     // 짧은 노이즈 한 번만 만들어 재사용
     const len = Math.ceil(ctx.sampleRate * FOOTSTEP.lengthSec);
@@ -57,6 +58,12 @@ export function createFootsteps() {
   return {
     get scheduledCount() { return scheduledCount; },
     get state() { return ctx ? ctx.state : 'none'; },
+    get volume() { return volume; },
+    /** @param {number} v 0~1. 0이면 소리를 만들지 않는다(배터리). */
+    setVolume(v) {
+      volume = Math.min(1, Math.max(0, v));
+      if (master) master.gain.value = volume;
+    },
     /** 브라우저 자동재생 정책: 사용자가 버튼을 누를 때 불러야 소리가 난다. */
     unlock() {
       if (!ctx) build();
@@ -70,7 +77,7 @@ export function createFootsteps() {
       if (!next || next.etaSec > FOOTSTEP.lookaheadSec || next.stepIndex === lastScheduledStep) return;
       lastScheduledStep = next.stepIndex;
       scheduledCount++;
-      if (ctx && ctx.state === 'running') play(next.side, ctx.currentTime + Math.max(0, next.etaSec));
+      if (volume > 0 && ctx && ctx.state === 'running') play(next.side, ctx.currentTime + Math.max(0, next.etaSec));
     },
   };
 }

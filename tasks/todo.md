@@ -94,7 +94,7 @@
   - 파일: `src/sim/run-state.js`, `src/ui/overlays.js`, `src/ui/controls.js`, `src/scene/runner.js`, `tests/e2e/finish.spec.js`
   - 의존: T6, T10(overlays)
 
-- [ ] **T12. 설정 화면** (S)
+- [x] **T12. 설정 화면** (S)
   - 내용: 키(140~210cm), 카메라 흔들림, 발소리 켜기/끄기·음량, 디버그 표시. 모두 저장.
   - 합격: E2E: 키 190 설정 → 디버그 표시의 spm이 170cm보다 낮음 / 새로고침 후 값 유지
   - 파일: `src/ui/settings.js`, `src/ui/settings-store.js`, `index.html`, `tests/e2e/settings.spec.js`

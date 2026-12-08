@@ -1,17 +1,30 @@
-// 설정 저장 (localStorage). 값이 깨져 있으면 기본값으로.
+// 설정 저장 (localStorage). 값이 깨져 있거나 범위 밖이면 기본값·범위 안으로.
+import { HEIGHT_CM } from '../config.js';
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean }} Settings */
+/** @typedef {{ cameraShake: boolean, heightCm: number, sound: boolean, volume: number, showDebug: boolean }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true };
+const DEFAULTS = { cameraShake: true, heightCm: HEIGHT_CM.default, sound: true, volume: 60, showDebug: false };
 
-/** 저장된 값 중 형식이 맞는 것만 받아들인다. */
-function sanitize(raw) {
-  const out = { ...DEFAULTS };
+/** 숫자 항목의 허용 범위 */
+const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], volume: [0, 100] };
+
+/**
+ * 형식이 맞는 값만 받아들인다. 숫자는 정수로 반올림해 범위 안으로.
+ * @param {any} raw @param {Settings} base 형식이 틀린 항목은 이 값 유지
+ */
+function sanitize(raw, base = DEFAULTS) {
+  const out = { ...base };
   if (raw && typeof raw === 'object') {
     for (const key of Object.keys(DEFAULTS)) {
-      if (typeof raw[key] === typeof DEFAULTS[key]) out[key] = raw[key];
+      const v = raw[key];
+      if (typeof v !== typeof DEFAULTS[key]) continue;
+      if (typeof v === 'number') {
+        if (!Number.isFinite(v)) continue;
+        const [lo, hi] = RANGES[key];
+        out[key] = Math.min(hi, Math.max(lo, Math.round(v)));
+      } else out[key] = v;
     }
   }
   return out;
@@ -32,7 +45,7 @@ export function createSettingsStore(storage = localStorage) {
     get: () => current,
     /** @param {Partial<Settings>} patch */
     set(patch) {
-      const next = sanitize({ ...current, ...patch });
+      const next = sanitize(patch, current);
       if (Object.keys(next).every((k) => next[k] === current[k])) return;
       current = next;
       storage.setItem(KEY, JSON.stringify(current));

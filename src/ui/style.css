@@ -139,6 +139,7 @@ html, body {
 }
 
 .chip-left { right: auto; left: 10px; }
+.chip-row2 { top: calc(var(--safe-top) + 252px); }
 .chip[hidden] { display: none; }
 .chip[aria-pressed='false'] { color: var(--muted); text-decoration: line-through; }
 .chip:active { transform: scale(0.96); }
@@ -281,3 +282,61 @@ html, body {
 .summary dd small { font-size: 15px; color: var(--muted); margin-left: 4px; }
 .overlay .btn.wide { margin-top: 16px; }
 .controls[hidden] { display: none; }
+
+/* ── 설정 화면 */
+.setting-list {
+  display: grid;
+  gap: 8px;
+  width: min(380px, 100%);
+  margin: 12px 0 4px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 72px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper b { min-width: 72px; font-size: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper b small { font-size: 14px; color: var(--muted); margin-left: 2px; }
+.btn.round.small { width: 60px; height: 60px; font-size: 30px; }
+
+.toggle {
+  min-width: 96px;
+  height: 60px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+
+.toggle[aria-pressed='false'] { background: rgba(255, 255, 255, 0.18); color: var(--muted); }
+.toggle:active { transform: scale(0.96); }
+
+/* ── 디버그 표시 */
+.debug-panel {
+  position: fixed;
+  left: 10px;
+  top: calc(var(--safe-top) + 320px);
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #b8f5b0;
+  font: 14px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
+
+.debug-panel[hidden] { display: none; }

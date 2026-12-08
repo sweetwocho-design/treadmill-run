@@ -41,13 +41,54 @@
       <button id="btn-plus" class="btn round" type="button" aria-label="속도 0.1 올리기">+</button>
     </nav>
 
+    <!-- 설정: 출발 전·일시정지 때만 보임 -->
+    <button id="btn-settings" class="chip chip-left" type="button">⚙ 설정</button>
     <!-- 끝내기: 일시정지했을 때만 보임 (달리는 중 실수 방지) -->
-    <button id="btn-end" class="chip chip-left" type="button" hidden>끝내기</button>
+    <button id="btn-end" class="chip chip-left chip-row2" type="button" hidden>끝내기</button>
+
+    <!-- 디버그 표시 (설정에서 켬) -->
+    <pre id="debug-panel" class="debug-panel" hidden></pre>
 
     <!-- 카메라 흔들림 빠른 토글: 달리는 중 어지러우면 바로 끔 (SPEC §3.3) -->
     <button id="btn-shake" class="chip" type="button" aria-pressed="true">흔들림 켬</button>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- 설정 화면 -->
+    <div id="overlay-settings" class="overlay" role="dialog" aria-labelledby="settings-title" hidden>
+      <p id="settings-title">설정</p>
+      <div class="setting-list">
+        <div class="setting">
+          <span>키</span>
+          <div class="stepper">
+            <button id="btn-height-minus" class="btn round small" type="button" aria-label="키 1cm 줄이기">−</button>
+            <b><span id="height-value">170</span><small>cm</small></b>
+            <button id="btn-height-plus" class="btn round small" type="button" aria-label="키 1cm 늘리기">+</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span>카메라 흔들림</span>
+          <button id="toggle-shake" class="toggle" type="button" aria-pressed="true">켬</button>
+        </div>
+        <div class="setting">
+          <span>발소리</span>
+          <button id="toggle-sound" class="toggle" type="button" aria-pressed="true">켬</button>
+        </div>
+        <div class="setting">
+          <span>음량</span>
+          <div class="stepper">
+            <button id="btn-volume-minus" class="btn round small" type="button" aria-label="음량 줄이기">−</button>
+            <b><span id="volume-value">60</span><small>%</small></b>
+            <button id="btn-volume-plus" class="btn round small" type="button" aria-label="음량 키우기">+</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span>디버그 표시</span>
+          <button id="toggle-debug" class="toggle" type="button" aria-pressed="false">끔</button>
+        </div>
+      </div>
+      <button id="btn-settings-close" class="btn wide" type="button">닫기</button>
+    </div>
 
     <!-- 완주·끝내기 화면 -->
     <div id="overlay-finish" class="overlay" role="dialog" aria-labelledby="finish-title" hidden>
