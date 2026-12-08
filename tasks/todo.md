@@ -82,7 +82,7 @@
 
 ## 4단계 · 완성
 
-- [ ] **T10. Wake Lock·세로 안내·숨김 처리** (S)
+- [x] **T10. Wake Lock·세로 안내·숨김 처리** (S)
   - 내용: 시작 시 Wake Lock, 다시 보일 때 재요청, 미지원 안내 1회. 가로면 "폰을 세로로 돌려 주세요"(렌더 멈춤, 시간은 계속). 숨김 시 렌더 정지.
   - 합격: E2E: 915×412 → 안내 표시 / Wake Lock 요청 호출 확인(모의) / 단위: 숨김 후 복귀 시 거리 = 속도×경과시간
   - 파일: `src/platform/wake-lock.js`, `src/platform/orientation.js`, `src/ui/overlays.js`, `src/main.js`, `tests/e2e/platform.spec.js`

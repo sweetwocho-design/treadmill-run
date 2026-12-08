@@ -8,11 +8,14 @@ import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { createGait, nextStrike } from './sim/gait.js';
 import { createFootsteps } from './platform/audio.js';
+import { watchOrientation } from './platform/orientation.js';
+import { createWakeLock } from './platform/wake-lock.js';
 import { createRunState } from './sim/run-state.js';
 import { createManualSpeedSource } from './sim/speed-source.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
+import { createOverlay } from './ui/overlays.js';
 import { createSettingsStore } from './ui/settings-store.js';
 import { createShakeToggle } from './ui/shake-toggle.js';
 
@@ -46,7 +49,18 @@ const hud = createHud();
 createShakeToggle(settings);
 const toast = createToast();
 const footsteps = createFootsteps();
-const controls = createControls({ speed, run, toast, onStart: () => footsteps.unlock() });
+const wakeLock = createWakeLock({ onUnsupported: (msg) => toast(msg, 4000) });
+const controls = createControls({
+  speed,
+  run,
+  toast,
+  onStart: () => {
+    footsteps.unlock();
+    wakeLock.keepOn();
+  },
+});
+const rotateOverlay = createOverlay('overlay-rotate');
+const orientation = watchOrientation((landscape) => (landscape ? rotateOverlay.show() : rotateOverlay.hide()));
 const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
 
 // 디버그: ?speed=로 속도를 정하고 바로 출발 (테스트·조절용)
@@ -79,6 +93,7 @@ renderer.setAnimationLoop((nowMs) => {
 
   const speedKmh = speed.getSpeedKmh();
   run.update(speedKmh, realDtSec);
+  if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
   footsteps.update(nextStrike(gait.state));
@@ -104,6 +119,7 @@ renderer.setAnimationLoop((nowMs) => {
     Object.assign(state, {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
       footsteps: footsteps.scheduledCount, audioState: footsteps.state,
+      wakeLockRequests: wakeLock.requestCount, wakeLockActive: wakeLock.active,
       cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,

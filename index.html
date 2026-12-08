@@ -46,6 +46,13 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+    <!-- 가로로 눕히면 안내 (렌더 멈춤, 달리기 시간은 계속) -->
+    <div id="overlay-rotate" class="overlay" role="alert" hidden>
+      <div class="overlay-icon" aria-hidden="true">📱↻</div>
+      <p>폰을 세로로 돌려 주세요</p>
+      <small>달리기 기록은 계속되고 있어요</small>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
