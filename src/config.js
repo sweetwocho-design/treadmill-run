@@ -33,3 +33,18 @@ export const CAMERA_LOOK_HEIGHT_M = 0.6;
 
 // ── 임시: 속도 입력(T6) 전까지 고정 속도
 export const TEMP_SPEED_KMH = 8;
+
+// ── 걸음 모델 (SPEC §3.1) — 트레드밀 시험(T1) 후 여기 숫자만 조절
+export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키
+export const DEFAULT_HEIGHT_M = 1.70;
+/** [속도 km/h, 케이던스 spm] — 키 170cm 기준, 사이는 선형 보간. 걸음 길이가 속도에 단조 증가하도록 맞춤 */
+export const CADENCE_TABLE = [
+  [3, 100], [5, 118], [6.5, 138], // 걷기 → 빠른 걸음
+  [7, 148], [8, 163], [10, 170], [12, 176], [15, 185], [20, 195], [25, 200], // 달리기
+];
+export const GAIT_WALK_TO_BRISK_KMH = [5.0, 5.5]; // 이 사이에서 걷기 → 빠른 걸음 섞어 전환
+export const GAIT_BRISK_TO_RUN_KMH = [6.5, 7.0]; // 이 사이에서 빠른 걸음 → 달리기
+/** 한 발이 땅에 닿아 있는 비율(한 주기 중). 0.5 넘으면 두 발이 동시에 닿는 순간이 있음(걷기) */
+export const STANCE_RATIO = { walk: 0.62, brisk: 0.57, run: 0.38 };
+export const FOOT_LIFT_M = { walk: 0.07, brisk: 0.09, run: 0.16 };
+export const CADENCE_SMOOTH_SEC = 0.5; // 속도가 바뀌면 이 시간에 걸쳐 박자가 따라감

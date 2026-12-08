@@ -28,7 +28,7 @@
   - 파일: `src/scene/road.js`, `src/scene/camera-rig.js`, `src/config.js`, `src/main.js`, `tests/e2e/scene.spec.js`
   - 의존: T2
 
-- [ ] **T4. 걸음 모델 (순수 로직)** (S)
+- [x] **T4. 걸음 모델 (순수 로직)** (S)
   - 내용: 케이던스표 보간, 키 보정, 걸음 길이, 거리 기반 위상, 걷기/빠른 걸음/달리기 구분과 섞임 비율, 디딤 발 위치, 케이던스 0.5초 부드러운 추종.
   - 합격: 8km/h·170cm → 160~166spm, 걸음 0.78~0.86m / 디딤 중 발 월드 z 변화 < 1cm / 4.0·6.0·8.0 → 걷기·빠른 걸음·달리기, 5.25·6.75 → 섞임 0.5 / 걸음 길이 속도에 단조 증가
   - 파일: `src/sim/gait.js`, `src/config.js`, `tests/unit/gait.test.js`
