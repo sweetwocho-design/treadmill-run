@@ -48,3 +48,23 @@ export const GAIT_BRISK_TO_RUN_KMH = [6.5, 7.0]; // 이 사이에서 빠른 걸�
 export const STANCE_RATIO = { walk: 0.62, brisk: 0.57, run: 0.38 };
 export const FOOT_LIFT_M = { walk: 0.07, brisk: 0.09, run: 0.16 };
 export const CADENCE_SMOOTH_SEC = 0.5; // 속도가 바뀌면 이 시간에 걸쳐 박자가 따라감
+
+// ── 캡슐 러너 모양 (SPEC A3). 다리 없이 떠 있는 블록 발 — 발 위치가 곧 걸음 모델 값
+export const RUNNER = {
+  bodyRadiusM: 0.27,
+  bodyMidM: 0.75, // 캡슐 가운데 원기둥 길이
+  hipHeightM: 0.24, // 캡슐 아래 끝 높이 (발과 너무 떨어지면 떠 보임)
+  footSize: [0.15, 0.09, 0.27], // 폭·높이·길이
+  footSpreadM: 0.13, // 몸 가운데에서 좌우로
+  shoulderHeightM: 1.02,
+  shoulderSpreadM: 0.33,
+  upperArmM: 0.28,
+  forearmM: 0.26,
+  armThickM: 0.09,
+  bodyColor: 0xff8a3d,
+  limbColor: 0x2f3e5c,
+  stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
+};
+/** 팔치기(앞뒤 최대 각도, 도) · 팔꿈치 굽힘(도) — 동작별. T7에서 속도별로 다듬음 */
+export const ARM_SWING_DEG = { walk: 12, brisk: 30, run: 28 };
+export const ELBOW_BEND_DEG = { walk: 12, brisk: 90, run: 80 };

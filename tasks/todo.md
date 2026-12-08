@@ -34,7 +34,7 @@
   - 파일: `src/sim/gait.js`, `src/config.js`, `tests/unit/gait.test.js`
   - 의존: T1
 
-- [ ] **T5. 캡슐 러너** (M)
+- [x] **T5. 캡슐 러너** (M)
   - 내용: 캡슐 몸통 + 블록 발 2 + 블록 팔 2 + 가짜 그림자. T4 값으로 다리·팔 움직임(3가지 동작), 디딘 발은 땅에 고정.
   - 합격: E2E 측면·후면 캡처에서 발이 번갈아 디딤 / `window.__game`으로 읽은 디딤 발 월드 z 변화 < 2cm / 매 프레임 `new` 없음
   - 파일: `src/scene/runner.js`, `src/main.js`, `src/config.js`, `tests/e2e/runner.spec.js`
