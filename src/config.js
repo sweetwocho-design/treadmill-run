@@ -72,3 +72,7 @@ export const SPEED_MAX_KMH = 25; // 사람이 낼 수 없는 속도는 거부
 export const SPEED_DEFAULT_KMH = 8;
 export const SPEED_HOLD_DELAY_MS = 500; // 이만큼 누르고 있으면 연속 변경
 export const SPEED_HOLD_REPEAT_MS = 100; // 0.1km/h씩 → 초당 1.0km/h
+
+// ── 목표 케이던스 (SPEC §3.1.1)
+export const CADENCE_TARGET_MIN_SPM = 100;
+export const CADENCE_TARGET_MAX_SPM = 210;

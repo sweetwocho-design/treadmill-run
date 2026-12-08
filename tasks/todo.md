@@ -46,6 +46,12 @@
   - 파일: `src/sim/speed-source.js`, `src/sim/run-state.js`, `src/sim/format.js`, `src/ui/hud.js`, `src/ui/controls.js` (+ `index.html`, `main.js`, 테스트 3개)
   - 의존: T2 (T5와 독립, T5 뒤에 연결)
 
+- [x] **T6.5. 목표 케이던스 (페이서)** (S) — 사용자 요청으로 추가(2026-12-08)
+  - 내용: 추천값(키·속도 추정)에서 출발해 +/− 1spm으로 목표 박자 설정, 저장, "추천으로" 복귀. 출발 전·일시정지 때만 표시. 걸음 모델이 목표 박자를 따름.
+  - 합격: 단위: 처음 163(8km/h) / +1 → 164 고정, 속도 바꿔도 유지 / 100~210 / 목표 175에서도 디딘 발 미끄러짐 < 1cm / E2E: 칸 표시·조절·추천으로·달리는 중 숨김·새로고침 후 유지·실제 spm ≈ 목표
+  - 파일: `src/sim/cadence-target.js`, `src/sim/gait.js`, `src/ui/cadence-panel.js`, `index.html`·`style.css`·`main.js`, 테스트
+  - 의존: T6
+
 ### ✅ 확인 지점 2 — 사용자 폰 1차 확인
 - [ ] 테스트 전부 통과
 - [ ] 사용자가 트레드밀에서 짧게(2~3분): 발 박자·속도감이 "대략" 맞는지 → 필요하면 `CADENCE_TABLE` 조절

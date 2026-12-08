@@ -68,6 +68,8 @@ export function createGait(heightM = REF_HEIGHT_M) {
     lastStrikeSide: /** @type {'left'|'right'} */ ('right'),
     speedKmh: 0,
   };
+  /** @type {number | null} 목표 케이던스(페이서). null이면 키·속도 추정값 */
+  let targetSpm = null;
   const left = { forwardM: 0, liftM: 0, inStance: true };
   const right = { forwardM: 0, liftM: 0, inStance: true };
 
@@ -93,6 +95,8 @@ export function createGait(heightM = REF_HEIGHT_M) {
     state,
     /** @param {number} m */
     setHeight(m) { heightM = m; },
+    /** @param {number | null} spm 목표 케이던스. null이면 추정값을 따름 */
+    setTargetSpm(spm) { targetSpm = spm; },
     /** @param {number} speedKmh @param {number} dtSec */
     update(speedKmh, dtSec) {
       state.speedKmh = speedKmh;
@@ -100,7 +104,7 @@ export function createGait(heightM = REF_HEIGHT_M) {
         state.spm = 0;
         return;
       }
-      const target = cadenceSpm(speedKmh, heightM);
+      const target = targetSpm ?? cadenceSpm(speedKmh, heightM);
       state.spm = state.spm === 0 ? target : state.spm + (target - state.spm) * (1 - Math.exp(-dtSec / smoothTau));
       state.stepLengthM = speedKmh / 3.6 / (state.spm / 60);
 

@@ -18,6 +18,22 @@
       <div class="cell"><span class="label">속도</span><span class="value"><b id="hud-speed">8.0</b><small>km/h</small></span></div>
     </section>
 
+    <!-- 목표 케이던스(페이서): 출발 전·일시정지 때만 보임 (SPEC §3.1.1) -->
+    <section id="cadence-panel" class="cadence-panel" aria-label="목표 케이던스">
+      <div class="cadence-head">
+        <span class="label">목표 케이던스</span>
+        <button id="btn-cadence-reset" class="link" type="button" hidden>추천으로</button>
+      </div>
+      <div class="cadence-row">
+        <button id="btn-cadence-minus" class="btn round" type="button" aria-label="케이던스 1 내리기">−</button>
+        <div class="cadence-value">
+          <b id="cadence-value">163</b><small>spm</small>
+          <span id="cadence-tag" class="tag">추천</span>
+        </div>
+        <button id="btn-cadence-plus" class="btn round" type="button" aria-label="케이던스 1 올리기">+</button>
+      </div>
+    </section>
+
     <!-- 속도 입력 + 시작 (SPEC §3.5). 땀 젖은 손으로 누르기 쉽게 크게 -->
     <nav id="controls" class="controls" aria-label="속도 조절">
       <button id="btn-minus" class="btn round" type="button" aria-label="속도 0.1 내리기">−</button>

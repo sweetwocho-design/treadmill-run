@@ -118,3 +118,43 @@ describe('케이던스 부드러운 추종', () => {
     expect(Math.abs(gait.state.spm - target)).toBeLessThan(Math.abs(target - from) * 0.05);
   });
 });
+
+describe('목표 케이던스 모드', () => {
+  it('목표를 정하면 속도와 상관없이 그 박자로 뛴다', () => {
+    const gait = createGait(1.7);
+    gait.setTargetSpm(175);
+    run(gait, 8, 2);
+    expect(gait.state.spm).toBeCloseTo(175, 1);
+    run(gait, 12, 2);
+    expect(gait.state.spm).toBeCloseTo(175, 1);
+    expect(gait.state.stepLengthM).toBeCloseTo(12 / 3.6 / (175 / 60), 3);
+  });
+
+  it('목표 175에서도 디딘 발이 미끄러지지 않는다', () => {
+    const gait = createGait(1.7);
+    gait.setTargetSpm(175);
+    run(gait, 8, 2);
+    let seg = null;
+    let worst = 0;
+    run(gait, 8, 4, (g) => {
+      const f = g.foot('left');
+      const w = g.state.distanceM + f.forwardM;
+      if (f.inStance) {
+        seg ??= { min: w, max: w };
+        seg.min = Math.min(seg.min, w);
+        seg.max = Math.max(seg.max, w);
+        worst = Math.max(worst, seg.max - seg.min);
+      } else seg = null;
+    });
+    expect(worst).toBeLessThan(0.01);
+  });
+
+  it('목표를 지우면 다시 추정값', () => {
+    const gait = createGait(1.7);
+    gait.setTargetSpm(190);
+    run(gait, 8, 1);
+    gait.setTargetSpm(null);
+    run(gait, 8, 2);
+    expect(gait.state.spm).toBeCloseTo(cadenceSpm(8, 1.7), 0);
+  });
+});

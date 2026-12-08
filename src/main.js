@@ -5,13 +5,16 @@ import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
+import { createCadenceTarget } from './sim/cadence-target.js';
 import { createGait } from './sim/gait.js';
 import { createRunState } from './sim/run-state.js';
 import { createManualSpeedSource } from './sim/speed-source.js';
+import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 
 const SPEED_STORAGE_KEY = 'treadmill-run.speedKmh';
+const CADENCE_STORAGE_KEY = 'treadmill-run.targetSpm';
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
@@ -27,11 +30,18 @@ const gait = createGait(DEFAULT_HEIGHT_M);
 const run = createRunState();
 const speed = createManualSpeedSource(Number(localStorage.getItem(SPEED_STORAGE_KEY) ?? Number.NaN));
 speed.onChange((kmh) => localStorage.setItem(SPEED_STORAGE_KEY, String(kmh)));
+const savedSpm = localStorage.getItem(CADENCE_STORAGE_KEY);
+const cadenceTarget = createCadenceTarget(savedSpm === null ? null : Number(savedSpm));
+cadenceTarget.onChange((spm) => {
+  if (spm === null) localStorage.removeItem(CADENCE_STORAGE_KEY);
+  else localStorage.setItem(CADENCE_STORAGE_KEY, String(spm));
+});
 
 // ── 화면 UI
 const hud = createHud();
 const toast = createToast();
 const controls = createControls({ speed, run, toast });
+const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
 
 // 디버그: ?speed=로 속도를 정하고 바로 출발 (테스트·조절용)
 if (debug && params.has('speed')) {
@@ -63,6 +73,7 @@ renderer.setAnimationLoop((nowMs) => {
 
   const speedKmh = speed.getSpeedKmh();
   run.update(speedKmh, realDtSec);
+  gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
 
   const distanceM = run.distanceM;
@@ -70,6 +81,7 @@ renderer.setAnimationLoop((nowMs) => {
   runner.update(gait, RUNNER_LANE_X, distanceM, animDtSec);
   cameraRig.update(RUNNER_LANE_X, distanceM);
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
+  cadencePanel.update(run.phase);
 
   renderer.render(scene, camera);
 

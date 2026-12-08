@@ -18,7 +18,7 @@ export function createToast() {
  * 누르면 한 번, 0.5초 넘게 누르고 있으면 계속 반복.
  * @param {HTMLElement} button @param {() => boolean} action false를 돌려주면 반복을 멈춤
  */
-function holdToRepeat(button, action) {
+export function holdToRepeat(button, action) {
   let delayTimer = 0;
   let repeatTimer = 0;
   const stop = () => {

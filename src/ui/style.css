@@ -120,11 +120,86 @@ html, body {
 
 .btn.wide[data-phase='running'] { background: var(--panel); }
 
-/* ── 짧은 안내 */
+/* ── 목표 케이던스 */
+.cadence-panel {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--safe-bottom) + 112px);
+  padding: 8px 12px 10px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.cadence-panel[hidden] { display: none; }
+
+.cadence-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 32px;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #ffd2b3;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.link[hidden] { display: none; }
+
+.cadence-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cadence-row .btn.round {
+  width: 72px;
+  height: 72px;
+  font-size: 40px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.cadence-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cadence-value b {
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cadence-value small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tag {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.tag[data-custom='true'] { background: var(--accent); }
+
+/* ── 짧은 안내 (HUD 바로 아래) */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 118px);
+  top: calc(var(--safe-top) + 196px);
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   padding: 12px 18px;
