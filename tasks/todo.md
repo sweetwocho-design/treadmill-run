@@ -71,7 +71,7 @@
   - 파일: `src/scene/camera-rig.js`, `src/sim/motion.js`, `src/ui/settings-store.js`, `src/ui/controls.js`, `tests/e2e/shake.spec.js`
   - 의존: T7
 
-- [ ] **T9. 발소리** (S)
+- [x] **T9. 발소리** (S)
   - 내용: Web Audio 합성 "툭"(노이즈+저역 필터 40ms, 좌우 약간 다르게), 디딤 순간에 재생, 시작 버튼 터치 때 AudioContext 시작.
   - 합격: E2E: 시작 후 5초간 발소리 호출 횟수 ≈ 케이던스×5/60 (±2) / 콘솔 에러 0
   - 파일: `src/platform/audio.js`, `src/main.js`, `tests/e2e/audio.spec.js`

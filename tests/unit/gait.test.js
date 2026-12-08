@@ -158,3 +158,45 @@ describe('목표 케이던스 모드', () => {
     expect(gait.state.spm).toBeCloseTo(cadenceSpm(8, 1.7), 0);
   });
 });
+
+import { nextStrike } from '../../src/sim/gait.js';
+
+describe('다음 발 디딤 예측 (발소리 예약용)', () => {
+  it('멈춰 있으면 없음', () => {
+    const gait = createGait(1.7);
+    expect(nextStrike(gait.state)).toBe(null);
+  });
+
+  it('남은 시간은 시간이 지나면 줄고, 디딤을 지나면 다음 걸음으로 넘어간다', () => {
+    const gait = createGait(1.7);
+    run(gait, 8, 1);
+    const a = nextStrike(gait.state);
+    gait.update(8, 0.01);
+    const b = nextStrike(gait.state);
+    if (b.stepIndex === a.stepIndex) expect(b.etaSec).toBeCloseTo(a.etaSec - 0.01, 4);
+    else expect(b.stepIndex).toBe(a.stepIndex + 1);
+  });
+
+  it('디딤 간격 = 60 / 케이던스 (예측한 시각이 박자와 맞음)', () => {
+    const gait = createGait(1.7);
+    gait.setTargetSpm(170);
+    run(gait, 8, 2);
+    const times = new Map();
+    let t = 0;
+    for (let i = 0; i < 600; i++) {
+      const n = nextStrike(gait.state);
+      if (!times.has(n.stepIndex)) times.set(n.stepIndex, t + n.etaSec);
+      gait.update(8, 1 / 120);
+      t += 1 / 120;
+    }
+    const list = [...times.values()];
+    for (let i = 1; i < list.length; i++) expect(list[i] - list[i - 1]).toBeCloseTo(60 / 170, 3);
+  });
+
+  it('왼발·오른발이 번갈아 나온다', () => {
+    const gait = createGait(1.7);
+    run(gait, 8, 1);
+    const n = nextStrike(gait.state);
+    expect(n.side).toBe(n.stepIndex % 2 === 0 ? 'left' : 'right');
+  });
+});

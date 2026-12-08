@@ -6,7 +6,8 @@ import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
-import { createGait } from './sim/gait.js';
+import { createGait, nextStrike } from './sim/gait.js';
+import { createFootsteps } from './platform/audio.js';
 import { createRunState } from './sim/run-state.js';
 import { createManualSpeedSource } from './sim/speed-source.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
@@ -44,7 +45,8 @@ const settings = createSettingsStore();
 const hud = createHud();
 createShakeToggle(settings);
 const toast = createToast();
-const controls = createControls({ speed, run, toast });
+const footsteps = createFootsteps();
+const controls = createControls({ speed, run, toast, onStart: () => footsteps.unlock() });
 const cadencePanel = createCadencePanel(cadenceTarget, () => ({ speedKmh: speed.getSpeedKmh(), heightM: DEFAULT_HEIGHT_M }));
 
 // 디버그: ?speed=로 속도를 정하고 바로 출발 (테스트·조절용)
@@ -79,6 +81,7 @@ renderer.setAnimationLoop((nowMs) => {
   run.update(speedKmh, realDtSec);
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
+  footsteps.update(nextStrike(gait.state));
 
   const distanceM = run.distanceM;
   road.update(distanceM);
@@ -100,6 +103,7 @@ renderer.setAnimationLoop((nowMs) => {
   if (debug) {
     Object.assign(state, {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
+      footsteps: footsteps.scheduledCount, audioState: footsteps.state,
       cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,

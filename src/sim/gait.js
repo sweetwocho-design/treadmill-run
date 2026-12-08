@@ -120,3 +120,19 @@ export function createGait(heightM = REF_HEIGHT_M) {
     },
   };
 }
+
+/**
+ * 다음 발 디딤까지 남은 시간(발소리를 정확한 시각에 예약하려고). 멈춰 있으면 null.
+ * @param {ReturnType<typeof createGait>['state']} state
+ * @returns {{ stepIndex: number, side: 'left' | 'right', etaSec: number } | null}
+ */
+export function nextStrike(state) {
+  if (!(state.speedKmh > 0) || !(state.stepLengthM > 0)) return null;
+  const stepIndex = Math.floor(state.cycles * 2) + 1;
+  const remainingM = (stepIndex / 2 - state.cycles) * 2 * state.stepLengthM;
+  return {
+    stepIndex,
+    side: stepIndex % 2 === 0 ? 'left' : 'right',
+    etaSec: remainingM / (state.speedKmh / 3.6),
+  };
+}

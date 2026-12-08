@@ -68,7 +68,10 @@ export function createControls({ speed, run, toast, onStart }) {
       run.start();
       onStart?.();
     } else if (run.phase === 'running') run.pause();
-    else run.resume();
+    else {
+      run.resume();
+      onStart?.(); // 화면을 끄고 돌아오면 오디오가 멈춰 있을 수 있어 다시 깨움
+    }
     refresh();
   });
 

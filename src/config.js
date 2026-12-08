@@ -88,3 +88,12 @@ export const SPEED_HOLD_REPEAT_MS = 100; // 0.1km/h씩 → 초당 1.0km/h
 // ── 목표 케이던스 (SPEC §3.1.1)
 export const CADENCE_TARGET_MIN_SPM = 100;
 export const CADENCE_TARGET_MAX_SPM = 210;
+
+// ── 발소리 (SPEC §3.7) — Web Audio 합성, 파일 없음
+export const FOOTSTEP = {
+  volume: 0.6, // 0~1 (설정 화면은 T12)
+  lookaheadSec: 0.12, // 다음 디딤이 이 시간 안이면 오디오 시계로 미리 예약 (30fps 흔들림 없이 정확한 박자)
+  lengthSec: 0.05,
+  lowpassHz: { left: 950, right: 820 }, // 좌우 소리 살짝 다르게
+  thumpHz: 85, // 바닥 울림
+};
