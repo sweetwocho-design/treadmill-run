@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 
 // 실제 Supabase 서버로 두 사용자가 같이 달리는지 확인. 서버를 쓰므로 평소엔 건너뛰고,
 // SUPABASE_E2E=1 일 때만 돈다:  SUPABASE_E2E=1 npx playwright test tests/e2e/supabase-live.spec.js
+// 배포된 사이트로 확인: LIVE_URL=https://sweetwocho-design.github.io/treadmill-run/ 를 함께 준다
 test.skip(!process.env.SUPABASE_E2E, '실제 서버 확인은 SUPABASE_E2E=1 일 때만');
 
 async function enter(page, nickname, bib) {
-  await page.goto('/?debug=1&net=supabase');
+  await page.goto(`${process.env.LIVE_URL ?? '/'}?debug=1&net=supabase`);
   await page.waitForFunction(() => window.__game?.renderCount > 5);
   expect(await page.evaluate(() => window.__game.net)).toBe('supabase');
   await page.locator('#btn-together').click();
