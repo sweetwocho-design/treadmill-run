@@ -16,6 +16,7 @@ import { createWakeLock } from './platform/wake-lock.js';
 import { createRunState } from './sim/run-state.js';
 import { createManualSpeedSource } from './sim/speed-source.js';
 import { createSpeedRamp } from './sim/speed-ramp.js';
+import { createSpeedPad } from './ui/speed-pad.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -130,6 +131,11 @@ const room = createRoomSession({
     controls.refresh();
     runStartedAtMs = Date.now() - lateSec * 1000;
   },
+});
+createSpeedPad({
+  speed,
+  triggers: [document.getElementById('btn-speed-pad'), document.getElementById('btn-room-speed')].filter(Boolean),
+  onUserGesture: () => footsteps.unlock(),
 });
 const lobby = createLobby({ profiles, session: room, onProfile: showMyBib, onUserGesture: () => footsteps.unlock() });
 window.addEventListener('pagehide', () => { if (room.joined) room.leave(); });

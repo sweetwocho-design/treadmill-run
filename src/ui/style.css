@@ -405,7 +405,10 @@ html, body {
 .countdown b { font-size: 160px; font-weight: 900; line-height: 1; }
 .countdown small { font-size: 22px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: rgba(16, 24, 40, 0.6); }
 .countdown small[hidden] { display: none; }
-.room-speed { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.room-speed {
+  display: flex; align-items: baseline; gap: 8px; margin-top: 2px; padding: 4px 16px; border: 0; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; cursor: pointer; touch-action: manipulation;
+}
 .room-speed b { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .room-speed small { font-size: 16px; color: var(--muted); }
 .countdown[hidden] { display: none; }
@@ -447,3 +450,27 @@ body.in-room #btn-start[data-phase='ready'] { visibility: hidden; }
   100% { opacity: 0; transform: translateY(-240px) scale(0.9); }
 }
 @keyframes cheer-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+
+/* 속도 숫자 칸은 눌러서 숫자판을 엶 */
+.cell-button {
+  pointer-events: auto; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.cell-button:active { background: rgba(60, 80, 110, 0.85); }
+/* 속도 숫자판 */
+.speed-pad { position: fixed; inset: 0; z-index: 7; background: rgba(0, 0, 0, 0.25); }
+.speed-pad[hidden] { display: none; }
+.speed-pad-sheet {
+  position: absolute; left: 10px; right: 10px; top: calc(var(--safe-top) + 186px);
+  padding: 12px; border-radius: 22px; background: #101828; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: cheer-in 0.15s ease-out;
+}
+.speed-pad-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 10px; }
+.speed-pad-head b { font-size: 20px; }
+.speed-pad-head small { font-size: 15px; color: var(--muted); }
+.speed-pad-keys { display: grid; grid-template-columns: repeat(var(--per-row, 5), 1fr); gap: 8px; }
+.speed-pad-keys button {
+  height: 64px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation;
+}
+.speed-pad-keys button[aria-pressed='true'] { background: var(--accent, #ff8a3d); }
+.speed-pad-keys button:active { background: rgba(255, 255, 255, 0.35); }

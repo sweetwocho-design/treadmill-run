@@ -20,8 +20,16 @@
       <div class="cell"><span class="label">거리</span><span class="value"><b id="hud-distance">0.00</b><small>km</small></span></div>
       <div class="cell"><span class="label">시간</span><span class="value"><b id="hud-time">00:00</b></span></div>
       <div class="cell"><span class="label">페이스</span><span class="value"><b id="hud-pace">--'--"</b><small>/km</small></span></div>
-      <div class="cell"><span class="label">속도</span><span class="value"><b id="hud-speed">8.0</b><small>km/h</small></span></div>
+      <button id="btn-speed-pad" class="cell cell-button" type="button" aria-label="속도 숫자판 열기"><span class="label">속도</span><span class="value"><b id="hud-speed">8.0</b><small>km/h</small></span></button>
     </section>
+
+    <!-- 속도 숫자판: 속도 숫자를 누르면 열림. 1~15, 한 줄에 5개 -->
+    <div id="speed-pad" class="speed-pad" role="dialog" aria-label="속도 고르기" hidden>
+      <div class="speed-pad-sheet">
+        <div class="speed-pad-head"><b>속도 고르기</b><small>km/h · 소수점은 아래 −/+</small></div>
+        <div id="speed-pad-keys" class="speed-pad-keys"></div>
+      </div>
+    </div>
 
     <!-- 목표 케이던스(페이서): 출발 전·일시정지 때만 보임 (SPEC §3.1.1) -->
     <section id="cadence-panel" class="cadence-panel" aria-label="목표 케이던스">
@@ -133,8 +141,8 @@
       <div class="room-code-row"><span class="label">방 코드</span><b id="room-code">----</b></div>
       <small class="room-hint">친구에게 코드를 알려 주세요</small>
       <ul id="room-members" class="room-members"></ul>
-      <div class="room-speed"><span class="label">내 시작 속도</span><b id="room-speed">8.0</b><small>km/h</small></div>
-      <small class="room-hint">트레드밀에 맞춰 아래 −/+로 정해요</small>
+      <button id="btn-room-speed" class="room-speed" type="button" aria-label="속도 숫자판 열기"><span class="label">내 시작 속도</span><b id="room-speed">8.0</b><small>km/h</small></button>
+      <small class="room-hint">숫자를 눌러 고르고, 소수점은 아래 −/+로 맞춰요</small>
       <button id="btn-room-start" class="btn wide" type="button">다 모였어요, 출발!</button>
       <div id="room-wait" class="room-wait">방장이 출발을 누르면 같이 시작해요</div>
       <button id="btn-room-leave" class="link" type="button">방 나가기</button>

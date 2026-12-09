@@ -9,8 +9,24 @@ async function fillProfile(page, nickname, bib) {
   await page.locator('#input-bib').fill(bib);
 }
 
+/** 탭 두 개를 같은 방에 넣고 바로 같이 출발 (응원 등 달리는 중 기능 확인용) */
+async function startRoomPair(context) {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await fillProfile(a, '달림이', '1024');
+  await a.locator('#btn-room-create').click();
+  const code = (await a.locator('#room-code').textContent())?.trim();
+  await fillProfile(b, '새벽러너', '');
+  await b.locator('#input-room-code').fill(code);
+  await b.locator('#btn-room-join').click();
+  await expect(a.locator('.member')).toHaveCount(2);
+  await a.locator('#btn-room-start').click();
+  for (const p of [a, b]) await p.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 10000 });
+  return { a, b };
+}
+
 test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', async ({ context }) => {
-  test.setTimeout(60000); // 카운트다운·가속·응원까지 한 번에 확인 (혼자 돌려도 약 27초)
+  test.setTimeout(60000); // 카운트다운·가속까지 확인
   const errors = [];
   const a = await context.newPage();
   const b = await context.newPage();
@@ -40,6 +56,14 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   await a.locator('#btn-plus').click();
   await expect(a.locator('#room-speed')).toHaveText('8.1');
   await a.locator('#btn-minus').click();
+  // 대기실의 속도 숫자를 눌러도 숫자판이 열림 (방 판 위에 보임)
+  await a.locator('#btn-room-speed').click();
+  await expect(a.locator('#speed-pad')).toBeVisible();
+  await a.locator('#speed-pad-keys [data-kmh="10"]').click();
+  await expect(a.locator('#room-speed')).toHaveText('10.0');
+  await a.locator('#btn-room-speed').click();
+  await a.locator('#speed-pad-keys [data-kmh="8"]').click();
+  await expect(a.locator('#room-speed')).toHaveText('8.0');
   await a.screenshot({ path: 'tests/e2e/screenshots/a3-room.png' });
 
   // 방장 출발 → 카운트다운 → 같이 출발
@@ -67,11 +91,22 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   expect(ga.roomMembers).toBe(2);
   await a.screenshot({ path: 'tests/e2e/screenshots/a3-running.png' });
 
+  expect(errors).toEqual([]);
+});
+
+test('응원: 6가지 중 골라 보내면 상대 화면에 이모티콘만 떠오르고, 연타는 막힘', async ({ context }) => {
+  test.setTimeout(60000);
+  const { a, b } = await startRoomPair(context);
+  const errors = [];
+  for (const p of [a, b]) p.on('pageerror', (e) => errors.push(e.message));
   // 응원: 버튼 → 6가지 중 고르기 → B 화면 오른쪽에 이모티콘만 떠오름(누가 보냈는지는 안 보임), 보낸 직후엔 잠깐 못 보냄
   await expect(a.locator('#btn-cheer')).toBeVisible();
   await a.locator('#btn-cheer').click();
   await expect(a.locator('#cheer-picker button')).toHaveCount(6);
+  await expect(a.locator('#cheer-picker')).toBeVisible();
   await a.screenshot({ path: 'tests/e2e/screenshots/a5-picker.png' });
+  // 바쁜 컴퓨터에선 캡처가 오래 걸려 저절로 닫혔을 수 있음 → 다시 열기
+  if (await a.locator('#cheer-picker').isHidden()) await a.locator('#btn-cheer').click();
   await a.locator('#cheer-picker [data-kind="heart"]').click();
   await expect(a.locator('#cheer-picker')).toBeHidden();
   await expect(a.locator('#btn-cheer')).toHaveText('❤️ 보냈어요');

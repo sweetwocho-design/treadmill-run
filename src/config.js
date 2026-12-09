@@ -182,3 +182,9 @@ export const CHEER = {
     { id: 'run', emoji: '🏃', label: '같이 달려요' },
   ],
 };
+// 속도 숫자판: 속도 숫자를 누르면 트레드밀 숫자 버튼처럼 정수 속도를 한 번에 (사용자 요청 2026-12-09: 1~15, 한 줄에 5개씩 3줄)
+export const SPEED_PAD = {
+  maxKmh: 15,
+  perRow: 5,
+  closeSec: 5, // 안 고르면 저절로 닫힘
+};
