@@ -62,23 +62,35 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
     /** 화면을 다시 그릴 때 (멤버·출발 예약이 바뀌면) */
     onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
 
-    /** @param {string} roomCode @param {{ nickname: string, bib: string }} profile @param {boolean} host */
+    /**
+     * 실패하면(인터넷·로그인 문제) 원래대로 되돌리고 오류를 던진다.
+     * @param {string} roomCode @param {{ nickname: string, bib: string }} profile @param {boolean} host
+     */
     async join(roomCode, profile, host) {
-      code = roomCode;
-      isHost = host;
-      unsubs.push(transport.onMembers((list) => {
-        const added = list.some((m) => !members.some((o) => o.id === m.id));
-        members = list;
-        friends.setMembers(list.filter((m) => m.id !== transport.selfId));
-        if (added) sendState(); // 새로 들어온 사람도 내 위치를 바로 알게
+      try {
+        await transport.ready?.(); // 로그인이 끝나야 내 id(selfId)를 안다
+        code = roomCode;
+        isHost = host;
+        unsubs.push(transport.onMembers((list) => {
+          const added = list.some((m) => !members.some((o) => o.id === m.id));
+          members = list;
+          friends.setMembers(list.filter((m) => m.id !== transport.selfId));
+          if (added && joined) sendState(); // 새로 들어온 사람도 내 위치를 바로 알게
+          emit();
+        }));
+        unsubs.push(transport.on('state', (p, from) => friends.receive(from, p, perfNowSec())));
+        unsubs.push(transport.on('start', (p) => { if (Number.isFinite(p?.startAt)) scheduleStart(p.startAt); }));
+        await transport.join(roomCode, { id: transport.selfId, nickname: profile.nickname, bib: profile.bib, color: colorForId(transport.selfId), host });
+        joined = true;
+        sendState();
         emit();
-      }));
-      unsubs.push(transport.on('state', (p, from) => friends.receive(from, p, perfNowSec())));
-      unsubs.push(transport.on('start', (p) => { if (Number.isFinite(p?.startAt)) scheduleStart(p.startAt); }));
-      await transport.join(roomCode, { id: transport.selfId, nickname: profile.nickname, bib: profile.bib, color: colorForId(transport.selfId), host });
-      joined = true;
-      sendState();
-      emit();
+      } catch (err) {
+        for (const u of unsubs.splice(0)) u();
+        members = []; code = ''; isHost = false; joined = false;
+        friends.setMembers([]);
+        emit();
+        throw err;
+      }
     },
 
     async leave() {

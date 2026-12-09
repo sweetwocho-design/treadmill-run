@@ -9,6 +9,7 @@ const ERRORS = {
   nickname: '닉네임을 적어 주세요',
   bib: '번호는 숫자 4자리까지예요',
   code: '방 코드 4자리를 확인해 주세요',
+  network: '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요',
 };
 
 /**
@@ -50,15 +51,30 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
     overlay.show();
   }
 
+  const actionButtons = /** @type {HTMLButtonElement[]} */ ([$('btn-room-create'), $('btn-room-join')]);
+  let busy = false;
+
   /** 프로필을 저장하고 방에 들어감. 실패하면 이유를 보여 줌 */
   async function enter(code, host) {
+    if (busy) return;
     onUserGesture();
     const r = profiles.save({ nickname: nickInput.value, bib: bibInput.value });
     if (!r.ok) { error.textContent = ERRORS[r.reason]; return; }
     onProfile(r.profile);
-    error.textContent = '';
-    overlay.hide();
-    await session.join(code, r.profile, host);
+    busy = true;
+    for (const b of actionButtons) b.disabled = true;
+    error.textContent = '연결하는 중…';
+    try {
+      await session.join(code, r.profile, host);
+      error.textContent = '';
+      overlay.hide();
+    } catch (err) {
+      console.warn('방 연결 실패', err);
+      error.textContent = ERRORS.network;
+    } finally {
+      busy = false;
+      for (const b of actionButtons) b.disabled = false;
+    }
   }
 
   openButton.addEventListener('click', open);

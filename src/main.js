@@ -26,6 +26,7 @@ import { createSettingsStore } from './ui/settings-store.js';
 import { createShakeToggle } from './ui/shake-toggle.js';
 import { createLobby } from './ui/lobby.js';
 import { createFakeTransport } from './net/fake-transport.js';
+import { createSupabaseTransport } from './net/supabase-transport.js';
 import { createProfileStore } from './net/profile.js';
 import { createRoomSession } from './net/room.js';
 
@@ -99,9 +100,13 @@ const controls = createControls({
 });
 const finishScreen = createFinishScreen();
 
-// ── 같이 달리기 (지금은 같은 브라우저 탭끼리 통하는 가짜 연결. Supabase는 A4)
+// ── 같이 달리기: 배포(빌드)판은 Supabase, 개발·테스트는 같은 브라우저 탭끼리 통하는 가짜 연결.
+//    ?net=supabase / ?net=fake 로 바꿔 볼 수 있다. 키는 공개용(publishable)만 쓴다 (.env)
 let runStartedAtMs = 0; // 출발한 시각 (기기끼리 비교용, 디버그)
-const transport = createFakeTransport();
+const supabaseConfig = { url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY };
+const netParam = params.get('net');
+const useSupabase = Boolean(supabaseConfig.url && supabaseConfig.key) && (netParam ? netParam === 'supabase' : import.meta.env.PROD);
+const transport = useSupabase ? createSupabaseTransport(supabaseConfig) : createFakeTransport();
 const room = createRoomSession({
   transport,
   friends,
@@ -218,7 +223,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, runStartedAtMs,
+      roomCode: room.code, roomMembers: room.members.length, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

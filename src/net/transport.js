@@ -1,11 +1,13 @@
 // 같이 달리기 통신 약속. 가짜(탭끼리)와 Supabase가 같은 모양을 따른다 → 화면 코드는 어느 쪽인지 모른다.
 //   - 멤버 목록(Presence): 방에 누가 있는지. 들어오고 나가거나 내 정보가 바뀔 때만 오간다.
+//   - ready(): 연결 준비(로그인 등). selfId는 그 뒤에 정해질 수 있다.
 //   - 이벤트(Broadcast): 'state'(1초마다 거리·속도), 'start'(출발 시각), 'cheer'(응원) 등. 나에게는 안 돌아온다.
 
 /**
  * @typedef {{ id: string, nickname: string, bib?: string | number | null, color: number, host?: boolean, ready?: boolean }} Member
  * @typedef {{
  *   readonly selfId: string,
+ *   ready?(): Promise<void>,
  *   join(roomCode: string, me: Member): Promise<void>,
  *   leave(): Promise<void>,
  *   updateMe(patch: Partial<Member>): void,
