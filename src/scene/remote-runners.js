@@ -1,5 +1,6 @@
 // 친구 러너들: 내 러너와 같은 뼈대·자세 코드를 쓰되, 부위마다 InstancedMesh 하나로 모아 그린다
 // → 친구가 몇 명이든 draw call은 6개. 누구인지는 등에 붙은 배번표(닉네임+번호)로 알아본다(ideas §12).
+// 내 캐릭터를 가리는 친구(내 뒤 바로, 카메라와 나 사이)는 반투명 몸통 하나로만 그린다(+1 draw call, 있을 때만).
 import * as THREE from 'three';
 import { BIB, FRIENDS, RUNNER } from '../config.js';
 import { createGait } from '../sim/gait.js';
@@ -35,16 +36,43 @@ export function createRemoteRunners(scene) {
   const shadows = make(geo.shadow, shadowMat, 1);
   shadows.renderOrder = 1;
   bodies.setColorAt(0, new THREE.Color()); // instanceColor 버퍼를 미리 만듦
+  const ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: FRIENDS.ghostOpacity, depthWrite: false });
+  const ghosts = make(geo.body, ghostMat, 1);
+  ghosts.renderOrder = 2; // 불투명한 것들을 다 그린 뒤에
+  ghosts.setColorAt(0, new THREE.Color());
   const bibRows = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
   bibs.geometry.setAttribute('bibRow', bibRows);
 
   // 자세 잡기용 빈 뼈대 하나를 돌려 쓴다
   const rig = buildRunnerRig(() => new THREE.Object3D());
   const color = new THREE.Color();
+  const v = new THREE.Vector3();
+  const camPos = new THREE.Vector3();
+  const me = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0, visible: false };
+  const rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 };
+
+  /** 러너 한 명이 화면(NDC)에서 차지하는 사각형과 카메라까지 거리 */
+  function screenRect(camera, x, distanceM, out) {
+    const z = -distanceM;
+    out.depth = camPos.set(x, 0.75, z).distanceTo(camera.position);
+    v.set(x, 0.05, z).project(camera);
+    const yBottom = v.y;
+    const xc = v.x;
+    v.set(x, RUNNER.hipHeightM + RUNNER.bodyMidM + RUNNER.bodyRadiusM * 2 + 0.1, z).project(camera);
+    const yTop = v.y;
+    v.set(x + RUNNER.shoulderSpreadM + RUNNER.armThickM, 0.75, z).project(camera);
+    const halfW = Math.abs(v.x - xc);
+    out.x0 = xc - halfW; out.x1 = xc + halfW;
+    out.y0 = Math.min(yBottom, yTop); out.y1 = Math.max(yBottom, yTop);
+    return out;
+  }
 
   /** @type {Map<string, { gait: ReturnType<typeof createGait>, pose: ReturnType<typeof createRunnerPose>, slot: number }>} */
   const people = new Map();
   const usedSlots = new Set();
+  /** @type {Map<string, number>} 디버그: 친구 x 위치 강제 (?friendX=, 겹침 확인용) */
+  const laneOverride = new Map();
+  const laneX = (id, slot) => laneOverride.get(id) ?? FRIENDS.laneX[slot % FRIENDS.laneX.length];
 
   function personFor(f) {
     let p = people.get(f.id);
@@ -68,17 +96,29 @@ export function createRemoteRunners(scene) {
   }
 
   let visibleCount = 0;
+  let ghostCount = 0;
   /** 테스트용: 목록 첫 친구의 왼발 (월드 z, 디딤 여부) */
   const probe = { id: '', z: 0, inStance: false };
 
   return {
     get visibleCount() { return visibleCount; },
+    /** 희미하게 그린 친구 수 (테스트용) */
+    get ghostCount() { return ghostCount; },
     probe,
     /** 친구 x 위치 (테스트용) */
-    laneOf(id) { const p = people.get(id); return p ? FRIENDS.laneX[p.slot % FRIENDS.laneX.length] : null; },
-    /** 매 프레임. @param {FriendView[]} friends @param {number} myDistanceM @param {number} dtSec */
-    update(friends, myDistanceM, dtSec) {
+    laneOf(id) { const p = people.get(id); return p ? laneX(id, p.slot) : null; },
+    /** 디버그 전용: 친구 x 위치 강제 */
+    setLaneOverride(id, x) { laneOverride.set(id, x); },
+    /**
+     * 매 프레임 (카메라 위치를 정한 뒤에 부른다).
+     * @param {FriendView[]} friends @param {number} myDistanceM @param {number} dtSec
+     * @param {THREE.Camera} camera @param {number} myX @param {boolean} myVisible 내 캐릭터가 보이는가(내 눈 시점이면 false)
+     */
+    update(friends, myDistanceM, dtSec, camera, myX, myVisible) {
       removeMissing(friends);
+      camera.updateMatrixWorld();
+      me.visible = myVisible;
+      if (myVisible) screenRect(camera, myX, myDistanceM, me);
       // 보이는 범위 안에서 나와 가까운 순으로 최대 max명
       const shown = friends
         .filter((f) => f.distanceM - myDistanceM < FRIENDS.aheadM && myDistanceM - f.distanceM < FRIENDS.behindM)
@@ -86,14 +126,27 @@ export function createRemoteRunners(scene) {
         .slice(0, max);
 
       let i = 0;
+      let g = 0;
       for (const f of friends) {
         const p = personFor(f);
         p.gait.update(f.speedKmh, dtSec); // 안 보여도 걸음 박자는 계속 (다시 보일 때 끊기지 않게)
         if (!shown.includes(f)) continue;
 
-        const x = FRIENDS.laneX[p.slot % FRIENDS.laneX.length];
+        const x = laneX(f.id, p.slot);
         p.pose(rig, p.gait, x, f.distanceM, dtSec);
         rig.group.updateMatrixWorld(true);
+
+        // 나를 가리거나 카메라에 붙어 있으면 반투명 몸통만
+        screenRect(camera, x, f.distanceM, rect);
+        const blocksMe = me.visible && rect.depth < me.depth
+          && rect.x0 < me.x1 && rect.x1 > me.x0 && rect.y0 < me.y1 && rect.y1 > me.y0;
+        if (blocksMe || rect.depth < FRIENDS.ghostNearM) {
+          ghosts.setMatrixAt(g, rig.bodyPart.matrixWorld);
+          ghosts.setColorAt(g, color.setHex(f.color));
+          g++;
+          continue;
+        }
+
         bodies.setMatrixAt(i, rig.bodyPart.matrixWorld);
         bodies.setColorAt(i, color.setHex(f.color));
         const row = p.slot % BIB.atlasRows;
@@ -115,7 +168,11 @@ export function createRemoteRunners(scene) {
         i++;
       }
 
-      visibleCount = i;
+      visibleCount = i + g;
+      ghostCount = g;
+      ghosts.count = g;
+      ghosts.instanceMatrix.needsUpdate = true;
+      if (ghosts.instanceColor) ghosts.instanceColor.needsUpdate = true;
       for (const m of [bodies, bibs, feet, uppers, fores, shadows]) {
         const per = m === feet || m === uppers || m === fores ? 2 : 1;
         m.count = i * per;

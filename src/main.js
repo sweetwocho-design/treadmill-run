@@ -42,8 +42,10 @@ const remoteRunners = createRemoteRunners(scene);
 const friends = createFriends();
 // 디버그: ?friends=N 가짜 친구 (같이 달리기 화면 확인·테스트용)
 const debugFriendFeed = debug && params.has('friends')
-  ? createDebugFriendFeed(friends, Math.min(8, Number(params.get('friends')) || 0), FRIENDS.colors)
+  ? createDebugFriendFeed(friends, Math.min(8, Number(params.get('friends')) || 0), FRIENDS.colors,
+    params.has('friendAt') ? Number(params.get('friendAt')) : undefined)
   : null;
+if (debugFriendFeed && params.has('friendX')) remoteRunners.setLaneOverride('debug-0', Number(params.get('friendX')));
 
 // ── 설정
 const settings = createSettingsStore();
@@ -166,7 +168,7 @@ renderer.setAnimationLoop((nowMs) => {
     dtSec: animDtSec,
     userHeightM: heightM(),
   });
-  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec);
+  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);
@@ -186,6 +188,7 @@ renderer.setAnimationLoop((nowMs) => {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
+      friendsGhost: remoteRunners.ghostCount,
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

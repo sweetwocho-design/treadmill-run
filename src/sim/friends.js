@@ -40,10 +40,12 @@ export function createFriends() {
 /**
  * 디버그용 가짜 친구 n명(?friends=n): 1초마다 상태를 보내는 친구를 흉내 내어 실제와 같은 경로(receive→update)로 넣는다.
  * i번째 친구: 출발 위치 offsets[i] m, 속도 = 내 속도 + speedDelta[i]
+ * firstAtM: 첫 친구를 내 기준 이 거리(m, 음수 = 뒤)에 같은 속도로 고정 (?friendAt=, 겹침 확인용)
  */
-export function createDebugFriendFeed(friends, n, colors) {
+export function createDebugFriendFeed(friends, n, colors, firstAtM) {
   const offsets = [4, -3, 9, 1.5, 14, -6, 20, 30];
   const speedDelta = [0, 0.5, -0.5, 1, -1, 0.3, 0, 0];
+  if (firstAtM !== undefined && Number.isFinite(firstAtM)) { offsets[0] = firstAtM; speedDelta[0] = 0; }
   const members = [];
   const names = ['달림이', '새벽러너', '거북이', '런린이', '토끼발', '바람', '하늘', '초코'];
   const bibs = [1024, null, 7, 2026, null, 42, 815, 3];
