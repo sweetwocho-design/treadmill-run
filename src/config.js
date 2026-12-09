@@ -138,3 +138,15 @@ export const FRIENDS = {
   colors: [0x4cc9f0, 0x80ed99, 0xf72585, 0xffd166, 0x9b5de5, 0x06d6a0, 0xef476f, 0x118ab2],
   heightM: 1.70, // 친구 키를 아직 모를 때
 };
+// 배번표: 캡슐 등에 붙임 (ideas §12). 번호 자리에 닉네임(+숫자). 색 꾸미기는 나중(보상·꾸미기 단계)
+export const BIB = {
+  widthM: 0.3,
+  heightM: 0.22,
+  centerYM: 0.62, // 몸통 그룹 안 높이 (캡슐 아래 끝 = 0)
+  texW: 256, // 배번표 한 장 그림 크기(px)
+  texH: 188,
+  atlasRows: 16, // 친구 배번표를 한 장에 모아 그리는 칸 수 (InstancedMesh 하나로 그리려고)
+  paper: '#ffffff',
+  ink: '#1d2433',
+  staleInk: '#9aa3b2', // 연결 끊긴 친구
+};

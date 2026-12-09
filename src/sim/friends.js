@@ -5,7 +5,7 @@ import { createRemoteRunner } from './remote-runner.js';
 /** @typedef {import('../scene/remote-runners.js').FriendView} FriendView */
 
 export function createFriends() {
-  /** @type {Map<string, { nickname: string, color: number, runner: ReturnType<typeof createRemoteRunner> }>} */
+  /** @type {Map<string, { nickname: string, bib?: string | number | null, color: number, runner: ReturnType<typeof createRemoteRunner> }>} */
   const map = new Map();
   /** @type {FriendView[]} */
   const views = [];
@@ -18,8 +18,8 @@ export function createFriends() {
       for (const id of map.keys()) if (!ids.has(id)) map.delete(id);
       for (const m of members) {
         const f = map.get(m.id);
-        if (f) { f.nickname = m.nickname; f.color = m.color; }
-        else map.set(m.id, { nickname: m.nickname, color: m.color, runner: createRemoteRunner() });
+        if (f) { f.nickname = m.nickname; f.bib = m.bib; f.color = m.color; }
+        else map.set(m.id, { nickname: m.nickname, bib: m.bib, color: m.color, runner: createRemoteRunner() });
       }
     },
     /** @param {string} id @param {RemoteState} s @param {number} nowSec */
@@ -30,7 +30,7 @@ export function createFriends() {
       for (const [id, f] of map) {
         f.runner.update(nowSec);
         if (!f.runner.hasData) continue;
-        views.push({ id, nickname: f.nickname, color: f.color, distanceM: f.runner.distanceM, speedKmh: f.runner.speedKmh, stale: f.runner.isStale(nowSec) });
+        views.push({ id, nickname: f.nickname, bib: f.bib, color: f.color, distanceM: f.runner.distanceM, speedKmh: f.runner.speedKmh, stale: f.runner.isStale(nowSec) });
       }
       return views;
     },
@@ -45,7 +45,9 @@ export function createDebugFriendFeed(friends, n, colors) {
   const offsets = [4, -3, 9, 1.5, 14, -6, 20, 30];
   const speedDelta = [0, 0.5, -0.5, 1, -1, 0.3, 0, 0];
   const members = [];
-  for (let i = 0; i < n; i++) members.push({ id: `debug-${i}`, nickname: `친구${i + 1}`, color: colors[i % colors.length] });
+  const names = ['달림이', '새벽러너', '거북이', '런린이', '토끼발', '바람', '하늘', '초코'];
+  const bibs = [1024, null, 7, 2026, null, 42, 815, 3];
+  for (let i = 0; i < n; i++) members.push({ id: `debug-${i}`, nickname: names[i % names.length], bib: bibs[i % bibs.length], color: colors[i % colors.length] });
   friends.setMembers(members);
   let seq = 0;
   let nextSendSec = 0;

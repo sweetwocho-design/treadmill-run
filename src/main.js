@@ -35,8 +35,10 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
 const runner = createRunner(scene);
+// 내 배번표: 입장 화면(A3)에서 닉네임·번호를 정하기 전까지는 저장값 또는 기본값
+runner.setBib({ nickname: localStorage.getItem('treadmill-run.nickname') || '나', number: localStorage.getItem('treadmill-run.bib') });
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side');
-const remoteRunners = createRemoteRunners(scene, camera, /** @type {HTMLElement} */ (document.getElementById('friend-labels')));
+const remoteRunners = createRemoteRunners(scene);
 const friends = createFriends();
 // 디버그: ?friends=N 가짜 친구 (같이 달리기 화면 확인·테스트용)
 const debugFriendFeed = debug && params.has('friends')
@@ -164,7 +166,7 @@ renderer.setAnimationLoop((nowMs) => {
     dtSec: animDtSec,
     userHeightM: heightM(),
   });
-  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, window.innerWidth, window.innerHeight);
+  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec);
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);

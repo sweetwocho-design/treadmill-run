@@ -3,7 +3,7 @@
 //   - 이벤트(Broadcast): 'state'(1초마다 거리·속도), 'start'(출발 시각), 'cheer'(응원) 등. 나에게는 안 돌아온다.
 
 /**
- * @typedef {{ id: string, nickname: string, color: number, host?: boolean, ready?: boolean }} Member
+ * @typedef {{ id: string, nickname: string, bib?: string | number | null, color: number, host?: boolean, ready?: boolean }} Member
  * @typedef {{
  *   readonly selfId: string,
  *   join(roomCode: string, me: Member): Promise<void>,

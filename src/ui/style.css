@@ -366,11 +366,3 @@ html, body {
 }
 .seg[aria-checked='true'] { background: var(--accent); color: #fff; }
 
-/* 친구 닉네임: 머리 위에 큰 글씨 (같이 달리기) */
-.friend-labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.friend-label {
-  position: absolute; left: 0; top: 0; white-space: nowrap;
-  font-size: 20px; font-weight: 800; color: #fff;
-  padding: 2px 10px; border-radius: 999px; background: rgba(20, 30, 50, 0.55);
-  will-change: transform;
-}

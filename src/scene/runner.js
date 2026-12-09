@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ELBOW_BEND_DEG, RUNNER } from '../config.js';
 import { bodyMotion } from '../sim/motion.js';
+import { createBibGeometry, createSingleBib } from './bib.js';
 
 const DEG = Math.PI / 180;
 
@@ -21,13 +22,13 @@ export function createRunnerGeometries() {
   forearm.translate(0, -RUNNER.forearmM / 2, 0);
   const shadow = new THREE.CircleGeometry(0.42, 16);
   shadow.rotateX(-Math.PI / 2);
-  return { body, foot, upperArm, forearm, shadow };
+  return { body, foot, upperArm, forearm, shadow, bib: createBibGeometry() };
 }
 
 /**
  * 러너 뼈대(관절 그룹). 부위 자리에 make(kind)가 돌려준 것을 붙인다:
  * 내 러너는 진짜 Mesh, 친구 러너는 빈 Object3D(위치만 읽어 InstancedMesh에 옮김).
- * @param {(kind: 'body'|'foot'|'upperArm'|'forearm'|'shadow') => THREE.Object3D} make
+ * @param {(kind: 'body'|'bib'|'foot'|'upperArm'|'forearm'|'shadow') => THREE.Object3D} make
  */
 export function buildRunnerRig(make) {
   const group = new THREE.Group();
@@ -35,6 +36,8 @@ export function buildRunnerRig(make) {
   body.position.y = RUNNER.hipHeightM;
   const bodyPart = make('body');
   body.add(bodyPart);
+  const bib = make('bib'); // 등에 붙은 배번표: 몸과 함께 출렁이고 숙여짐
+  body.add(bib);
   group.add(body);
 
   const leftFoot = make('foot');
@@ -63,7 +66,7 @@ export function buildRunnerRig(make) {
   shadow.position.y = 0.015;
   group.add(shadow);
 
-  return { group, body, bodyPart, leftFoot, rightFoot, leftArm, rightArm, shadow };
+  return { group, body, bodyPart, bib, leftFoot, rightFoot, leftArm, rightArm, shadow };
 }
 
 /**
@@ -114,8 +117,10 @@ export function createRunner(scene) {
   const bodyMat = new THREE.MeshLambertMaterial({ color: RUNNER.bodyColor });
   const limbMat = new THREE.MeshLambertMaterial({ color: RUNNER.limbColor });
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+  const bib = createSingleBib();
   const rig = buildRunnerRig((kind) => {
     if (kind === 'body') return new THREE.Mesh(geo.body, bodyMat);
+    if (kind === 'bib') return new THREE.Mesh(geo.bib, bib.material);
     if (kind === 'shadow') {
       const m = new THREE.Mesh(geo.shadow, shadowMat);
       m.renderOrder = 1;
@@ -131,6 +136,8 @@ export function createRunner(scene) {
     body: rig.body,
     leftFoot: rig.leftFoot,
     rightFoot: rig.rightFoot,
+    /** 내 배번표 글자 @param {{ nickname: string, number?: string | number | null }} b */
+    setBib(b) { bib.set(b); },
     /** @param {ReturnType<import('../sim/gait.js').createGait>} gait @param {number} x @param {number} distanceM @param {number} dtSec */
     update(gait, x, distanceM, dtSec) { pose(rig, gait, x, distanceM, dtSec); },
   };

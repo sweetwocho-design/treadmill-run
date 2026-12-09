@@ -13,18 +13,15 @@ function worstStanceDrift(log) {
   return { worst, count };
 }
 
-test('가짜 친구 2명: 화면에 보이고 닉네임이 뜬다 (캡처)', async ({ page }) => {
+test('가짜 친구 2명: 화면에 보이고 등에 배번표가 붙어 있다 (캡처)', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/?debug=1&speed=8&friends=2');
   await page.waitForFunction(() => window.__game?.renderCount > 90);
   const { friendsVisible } = await page.evaluate(() => window.__game);
   expect(friendsVisible).toBe(2);
-  const labels = page.locator('.friend-label:not([hidden])');
-  await expect(labels).toHaveCount(2);
-  await expect(labels.first()).toContainText('친구');
-  const fontPx = await labels.first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(fontPx).toBeGreaterThanOrEqual(20);
+  await expect(page.locator('.friend-label')).toHaveCount(0); // 머리 위 닉네임 표는 없앰
   await page.screenshot({ path: 'tests/e2e/screenshots/a2-friends-2.png' });
   expect(errors).toEqual([]);
 });
