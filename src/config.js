@@ -119,3 +119,14 @@ export const FOOTSTEP = {
 
 // ── 코스 (0단계: 평평한 직선 5km)
 export const COURSE_LENGTH_M = 5000;
+
+// ── 같이 달리기 (1단계 A, 기획 8장)
+export const NET = {
+  sendIntervalSec: 1, // 달리는 중 내 상태를 보내는 간격
+  staleSec: 5, // 이만큼 소식이 없으면 "연결 끊김" 표시 (친구는 마지막 속도로 계속 달리는 것처럼 보임)
+  correctionPerSec: 1, // 보이는 거리와 예상 거리의 차이를 1초에 이 비율만큼 메움
+  maxCorrectionMps: 1.5, // 메우는 속도 상한 (친구가 갑자기 빨라져 보이지 않게)
+  snapM: 15, // 차이가 이보다 크면(다시 연결 등) 바로 그 자리로
+  presenceHeartbeatSec: 2, // 가짜 연결: 살아 있다는 신호 간격
+  presenceTimeoutSec: 6, // 가짜 연결: 이만큼 신호가 없으면 방에서 나간 것으로
+};

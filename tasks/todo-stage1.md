@@ -5,7 +5,7 @@
 
 ## 계정 없이 먼저 (FakeTransport)
 
-- [ ] **A1. 통신 경계와 친구 움직임 계산** (S)
+- [x] **A1. 통신 경계와 친구 움직임 계산** (S)
   - 내용: `Transport` 약속(방 들어가기·나가기, 내 상태 보내기, 친구 상태 받기, 누가 있는지), 탭끼리 통하는 `FakeTransport`, 친구 거리를 1초 사이 매끄럽게 채우는 순수 로직.
   - 합격: 단위 — 1초 사이 거리가 속도대로 늘어남 / 새 값이 와도 한 번에 0.5m 넘게 튀지 않음 / 옛날 값 무시 / 5초 무소식이면 끊김 표시
   - 파일: `src/net/transport.js`, `src/net/fake-transport.js`, `src/sim/remote-runner.js`, `tests/unit/remote-runner.test.js`
