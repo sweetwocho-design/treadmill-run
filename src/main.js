@@ -1,13 +1,15 @@
 import { Timer } from 'three';
-import { RUNNER_LANE_X, TARGET_FPS } from './config.js';
+import { FRIENDS, RUNNER_LANE_X, TARGET_FPS } from './config.js';
 import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
+import { createRemoteRunners } from './scene/remote-runners.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { kcalPerMin } from './sim/calories.js';
 import { createGait, nextStrike } from './sim/gait.js';
+import { createDebugFriendFeed, createFriends } from './sim/friends.js';
 import { createFootsteps } from './platform/audio.js';
 import { watchOrientation } from './platform/orientation.js';
 import { createWakeLock } from './platform/wake-lock.js';
@@ -34,6 +36,12 @@ const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
 const runner = createRunner(scene);
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side');
+const remoteRunners = createRemoteRunners(scene, camera, /** @type {HTMLElement} */ (document.getElementById('friend-labels')));
+const friends = createFriends();
+// 디버그: ?friends=N 가짜 친구 (같이 달리기 화면 확인·테스트용)
+const debugFriendFeed = debug && params.has('friends')
+  ? createDebugFriendFeed(friends, Math.min(8, Number(params.get('friends')) || 0), FRIENDS.colors)
+  : null;
 
 // ── 설정
 const settings = createSettingsStore();
@@ -145,6 +153,8 @@ renderer.setAnimationLoop((nowMs) => {
   const distanceM = run.distanceM;
   road.update(distanceM);
   runner.update(gait, RUNNER_LANE_X, distanceM, animDtSec);
+  const nowSec = nowMs / 1000;
+  debugFriendFeed?.update(nowSec, speedKmh, realDtSec, run.running);
   cameraRig.update({
     runnerX: RUNNER_LANE_X,
     distanceM,
@@ -154,6 +164,7 @@ renderer.setAnimationLoop((nowMs) => {
     dtSec: animDtSec,
     userHeightM: heightM(),
   });
+  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, window.innerWidth, window.innerHeight);
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);
@@ -172,9 +183,15 @@ renderer.setAnimationLoop((nowMs) => {
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
+      friendsVisible: remoteRunners.visibleCount,
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);
     if (state.footLog.length > 300) state.footLog.shift();
+    if (remoteRunners.visibleCount > 0) {
+      const p = remoteRunners.probe;
+      (state.friendFootLog ??= []).push([p.z, p.inStance ? 1 : 0]);
+      if (state.friendFootLog.length > 300) state.friendFootLog.shift();
+    }
   }
 });

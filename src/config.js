@@ -130,3 +130,11 @@ export const NET = {
   presenceHeartbeatSec: 2, // 가짜 연결: 살아 있다는 신호 간격
   presenceTimeoutSec: 6, // 가짜 연결: 이만큼 신호가 없으면 방에서 나간 것으로
 };
+export const FRIENDS = {
+  maxVisible: 7, // 화면에 그리는 친구 수 상한 (발열). 많으면 나와 가까운 순
+  behindM: 20, // 이보다 뒤에 있으면 안 그림
+  aheadM: 120, // 이보다 앞이면 안 그림 (시야 거리)
+  laneX: [0.55, 2.95, -0.65, -1.85, -3.0, 1.75, -0.05], // 친구 자리(차선 안 x). 나는 RUNNER_LANE_X
+  colors: [0x4cc9f0, 0x80ed99, 0xf72585, 0xffd166, 0x9b5de5, 0x06d6a0, 0xef476f, 0x118ab2],
+  heightM: 1.70, // 친구 키를 아직 모를 때
+};

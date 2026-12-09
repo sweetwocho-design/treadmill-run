@@ -10,7 +10,7 @@
   - 합격: 단위 — 1초 사이 거리가 속도대로 늘어남 / 새 값이 와도 한 번에 0.5m 넘게 튀지 않음 / 옛날 값 무시 / 5초 무소식이면 끊김 표시
   - 파일: `src/net/transport.js`, `src/net/fake-transport.js`, `src/sim/remote-runner.js`, `tests/unit/remote-runner.test.js`
 
-- [ ] **A2. 친구 캡슐 그리기** (S)
+- [x] **A2. 친구 캡슐 그리기** (S)
   - 내용: 내 캡슐을 재사용해 색만 다른 친구 러너, 머리 위 닉네임(큰 글씨), 최대 7명.
   - 합격: E2E — 가짜 친구 2명을 넣으면 화면에 보이고 걸음이 친구 속도대로 움직임 / 친구 발도 미끄러지지 않음(< 2cm) / 친구 7명일 때 draw call·삼각형 예산 통과
   - 파일: `src/scene/remote-runners.js`, `src/scene/runner.js`, `tests/e2e/friends.spec.js`
