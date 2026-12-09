@@ -28,12 +28,14 @@ export function createSpeedPad({ speed, triggers, onUserGesture }) {
   function close() {
     clearTimeout(closeTimer);
     root.hidden = true;
+    document.body.classList.remove('speed-pad-open');
     for (const t of triggers) t.setAttribute('aria-expanded', 'false');
   }
   function open() {
     const current = Math.floor(speed.getSpeedKmh());
     for (const b of buttons) b.setAttribute('aria-pressed', String(Number(b.dataset.kmh) === current));
     root.hidden = false;
+    document.body.classList.add('speed-pad-open'); // 뒤의 작은 버튼들은 잠깐 숨김(반투명 판 너머로 글씨가 겹치지 않게)
     for (const t of triggers) t.setAttribute('aria-expanded', 'true');
     clearTimeout(closeTimer);
     closeTimer = window.setTimeout(close, SPEED_PAD.closeSec * 1000);

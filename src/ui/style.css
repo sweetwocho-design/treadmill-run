@@ -456,19 +456,23 @@ body.in-room #btn-start[data-phase='ready'] { visibility: hidden; }
 }
 .cell-button:active { background: rgba(60, 80, 110, 0.85); }
 /* 속도 숫자판 */
-.speed-pad { position: fixed; inset: 0; z-index: 7; background: rgba(0, 0, 0, 0.25); }
+body.speed-pad-open .chip, body.speed-pad-open .cheer-picker { visibility: hidden; }
+/* 화면 전체는 어둡게 하지 않음(뒤에서 달리는 장면이 이어져 보이게). 바깥을 누르면 닫히도록 투명한 판만 덮음 */
+.speed-pad { position: fixed; inset: 0; z-index: 7; background: transparent; }
 .speed-pad[hidden] { display: none; }
 .speed-pad-sheet {
   position: absolute; left: 10px; right: 10px; top: calc(var(--safe-top) + 186px);
-  padding: 12px; border-radius: 22px; background: #101828; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  /* 판은 반투명: 뒤 배경이 살짝 비침. 흐림(blur)은 매 프레임 3D 화면을 다시 처리해 폰 발열이 커서 안 씀 */
+  padding: 12px; border-radius: 22px; background: rgba(16, 24, 40, 0.62); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   animation: cheer-in 0.15s ease-out;
 }
 .speed-pad-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 10px; }
+.speed-pad-head { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 .speed-pad-head b { font-size: 20px; }
-.speed-pad-head small { font-size: 15px; color: var(--muted); }
+.speed-pad-head small { font-size: 15px; color: #d0d6e0; }
 .speed-pad-keys { display: grid; grid-template-columns: repeat(var(--per-row, 5), 1fr); gap: 8px; }
 .speed-pad-keys button {
-  height: 64px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.12); color: #fff;
+  height: 64px; border: 0; border-radius: 16px; background: rgba(30, 41, 59, 0.78); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation;
 }
 .speed-pad-keys button[aria-pressed='true'] { background: var(--accent, #ff8a3d); }

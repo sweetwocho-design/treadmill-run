@@ -18,6 +18,7 @@ test('속도 숫자를 누르면 1~15 숫자판(한 줄에 5개, 3줄)이 열리
   expect(rows[1][0]).toBeGreaterThan(rows[0][0]);
   expect(rows[2][0]).toBeGreaterThan(rows[1][0]);
   expect(height).toBeGreaterThanOrEqual(56); // 달리면서 누르기 쉬운 크기
+  await expect(page.locator('#btn-settings')).toBeHidden(); // 뒤의 작은 버튼은 잠깐 숨김
   await page.screenshot({ path: 'tests/e2e/screenshots/speed-pad.png' });
 
   // 바쁜 컴퓨터에선 캡처가 오래 걸려 저절로 닫혔을 수 있음 → 다시 열기
@@ -25,6 +26,7 @@ test('속도 숫자를 누르면 1~15 숫자판(한 줄에 5개, 3줄)이 열리
   await page.locator('#speed-pad-keys [data-kmh="12"]').click();
   await expect(page.locator('#speed-pad')).toBeHidden();
   await expect(page.locator('#hud-speed')).toHaveText('12.0');
+  await expect(page.locator('#btn-settings')).toBeVisible(); // 닫으면 다시 보임
   expect(await page.evaluate(() => localStorage.getItem('treadmill-run.speedKmh'))).toBe('12'); // 다음에도 기억
   await page.locator('#btn-plus').click(); // 소수점은 −/+로
   await expect(page.locator('#hud-speed')).toHaveText('12.1');
