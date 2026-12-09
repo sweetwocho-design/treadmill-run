@@ -17,15 +17,16 @@ function device(id, clock) {
   const origSend = transport.send.bind(transport);
   transport.send = (event, payload) => { sent.push([event, payload]); origSend(event, payload); };
   let wentAt = null;
+  let late = null;
   const session = createRoomSession({
     transport, friends,
     getMyState: () => me,
-    onGo: () => { me.phase = 'running'; wentAt = clock.wall; },
+    onGo: (lateSec) => { me.phase = 'running'; wentAt = clock.wall; late = lateSec; },
     wallNow: () => clock.wall,
     perfNowSec: () => clock.perf,
   });
   open.push(session);
-  return { me, friends, session, sent, get wentAt() { return wentAt; } };
+  return { me, friends, session, sent, get wentAt() { return wentAt; }, get late() { return late; } };
 }
 
 describe('방', () => {
@@ -58,6 +59,22 @@ describe('방', () => {
     a.session.update(); b.session.update();
     expect(a.wentAt).toBe(6000);
     expect(b.wentAt).toBe(6000);
+  });
+
+  it('화면이 꺼져 있다 늦게 돌아오면 늦은 만큼 알려 준다 (이미 달린 것으로 치게)', async () => {
+    const clock = { wall: 1000, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    a.session.requestStart();
+    await tick();
+    clock.wall = 6000;
+    a.session.update(); // 방장은 제때
+    clock.wall = 9500; // 친구 탭은 3.5초 늦게 다시 그려짐
+    b.session.update();
+    expect(a.late).toBe(0);
+    expect(b.late).toBeCloseTo(3.5, 5);
   });
 
   it('달리는 중엔 1초마다, 상태가 바뀌면 바로 보낸다 (안 달릴 땐 안 보냄)', async () => {

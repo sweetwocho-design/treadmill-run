@@ -106,12 +106,14 @@ const room = createRoomSession({
   transport,
   friends,
   getMyState: () => ({ distanceM: run.distanceM, speedKmh: run.running ? speed.getSpeedKmh() : 0, phase: run.phase }),
-  onGo: () => {
+  onGo: (lateSec) => {
     run.start();
+    // 뒤에 깔린 탭·꺼진 화면은 그리기가 멈춰 출발을 늦게 안다 → 놓친 시간만큼 이미 달린 것으로 (최대 30분)
+    if (lateSec > 0) run.update(speed.getSpeedKmh(), Math.min(lateSec, 1800));
     footsteps.unlock();
     wakeLock.keepOn();
     controls.refresh();
-    runStartedAtMs = Date.now();
+    runStartedAtMs = Date.now() - lateSec * 1000;
   },
 });
 const lobby = createLobby({ profiles, session: room, onProfile: showMyBib, onUserGesture: () => footsteps.unlock() });

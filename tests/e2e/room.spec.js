@@ -81,3 +81,40 @@ test('방을 나가면 다시 혼자 달리기 화면, 닉네임은 기억', asy
   await expect(page.locator('#input-nickname')).toHaveValue('거북이');
   await expect(page.locator('#input-bib')).toHaveValue('7');
 });
+
+test('출발 때 화면이 멈춰 있던 탭도, 돌아오면 같은 거리에서 달린다', async ({ context }) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await fillProfile(a, '방장', '1');
+  await a.locator('#btn-room-create').click();
+  const code = (await a.locator('#room-code').textContent())?.trim();
+  await fillProfile(b, '늦잠', '2');
+  await b.locator('#input-room-code').fill(code);
+  await b.locator('#btn-room-join').click();
+  await expect(a.locator('.member')).toHaveCount(2);
+
+  // 탭 B의 화면 그리기를 멈춘다 (뒤에 깔린 탭·꺼진 화면처럼. 메시지는 계속 받음)
+  await b.evaluate(() => {
+    const held = [];
+    window.__held = held;
+    window.__realRaf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => { held.push(cb); return 0; };
+  });
+  await b.waitForTimeout(200);
+  const framesBefore = await b.evaluate(() => window.__game.renderCount);
+  await a.locator('#btn-room-start').click();
+  await a.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 8000 });
+  await a.waitForTimeout(3000); // 출발하고 3초 지나서야 돌아옴
+  expect(await b.evaluate(() => window.__game.renderCount)).toBe(framesBefore); // 정말 멈춰 있었음
+  await b.evaluate(() => {
+    window.requestAnimationFrame = window.__realRaf;
+    for (const cb of window.__held.splice(0)) window.requestAnimationFrame(cb);
+  });
+  await b.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 5000 });
+
+  const da = await a.evaluate(() => window.__game.distanceM);
+  const db = await b.evaluate(() => window.__game.distanceM);
+  console.log(`방장 ${da.toFixed(1)}m / 늦게 돌아온 탭 ${db.toFixed(1)}m`);
+  expect(db).toBeGreaterThan(5); // 3초 넘게 달린 거리(8km/h ≈ 2.2m/s)가 이미 반영됨
+  expect(Math.abs(da - db)).toBeLessThan(2);
+});

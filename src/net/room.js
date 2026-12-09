@@ -17,10 +17,11 @@ export function colorForId(id) {
  *   transport: import('./transport.js').Transport,
  *   friends: ReturnType<import('../sim/friends.js').createFriends>,
  *   getMyState: () => { distanceM: number, speedKmh: number, phase: RemoteState['phase'] },
- *   onGo: () => void,
+ *   onGo: (lateSec: number) => void,
  *   wallNow?: () => number,
  *   perfNowSec?: () => number,
  * }} deps wallNow: 기기끼리 맞추는 시계(ms, 출발 시각용). perfNowSec: 친구 움직임 계산용 시계(초)
+ *   onGo(lateSec): 출발. 화면이 꺼져 있다 돌아와 늦게 알게 되면 lateSec만큼 이미 달린 것으로 친다(트레드밀은 카운트다운에 맞춰 돌았으므로)
  */
 export function createRoomSession({ transport, friends, getMyState, onGo, wallNow = () => Date.now(), perfNowSec = () => performance.now() / 1000 }) {
   /** @type {Member[]} */
@@ -110,7 +111,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
       if (startAt !== null && getMyState().phase === 'ready') {
         remaining = (startAt - wallNow()) / 1000;
         if (remaining <= 0) {
-          onGo();
+          onGo(Math.max(0, -remaining));
           remaining = 0;
         }
       }
