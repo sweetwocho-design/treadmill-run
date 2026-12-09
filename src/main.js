@@ -15,6 +15,7 @@ import { watchOrientation } from './platform/orientation.js';
 import { createWakeLock } from './platform/wake-lock.js';
 import { createRunState } from './sim/run-state.js';
 import { createManualSpeedSource } from './sim/speed-source.js';
+import { createSpeedRamp } from './sim/speed-ramp.js';
 import { createCadencePanel } from './ui/cadence-panel.js';
 import { createControls, createToast } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -65,6 +66,7 @@ const speed = createManualSpeedSource(Number(localStorage.getItem(SPEED_STORAGE_
 speed.onChange((kmh) => localStorage.setItem(SPEED_STORAGE_KEY, String(kmh)));
 const savedSpm = localStorage.getItem(CADENCE_STORAGE_KEY);
 const cadenceTarget = createCadenceTarget(savedSpm === null ? null : Number(savedSpm));
+const ramp = createSpeedRamp(); // 화면 속 실제 속도: 출발·이어달리기 때 트레드밀처럼 서서히
 cadenceTarget.onChange((spm) => {
   if (spm === null) localStorage.removeItem(CADENCE_STORAGE_KEY);
   else localStorage.setItem(CADENCE_STORAGE_KEY, String(spm));
@@ -110,11 +112,15 @@ const transport = useSupabase ? createSupabaseTransport(supabaseConfig) : create
 const room = createRoomSession({
   transport,
   friends,
-  getMyState: () => ({ distanceM: run.distanceM, speedKmh: run.running ? speed.getSpeedKmh() : 0, phase: run.phase }),
+  getMyState: () => ({ distanceM: run.distanceM, speedKmh: ramp.kmh, phase: run.phase }),
   onGo: (lateSec) => {
     run.start();
-    // 뒤에 깔린 탭·꺼진 화면은 그리기가 멈춰 출발을 늦게 안다 → 놓친 시간만큼 이미 달린 것으로 (최대 30분)
-    if (lateSec > 0) run.update(speed.getSpeedKmh(), Math.min(lateSec, 1800));
+    // 뒤에 깔린 탭·꺼진 화면은 그리기가 멈춰 출발을 늦게 안다 → 놓친 시간만큼(가속 포함) 이미 달린 것으로 (최대 30분)
+    const STEP = 0.1;
+    for (let t = Math.min(lateSec, 1800); t > 1e-6; t -= STEP) {
+      const dt = Math.min(STEP, t);
+      run.update(ramp.update(speed.getSpeedKmh(), dt, true), dt);
+    }
     footsteps.unlock();
     wakeLock.keepOn();
     controls.refresh();
@@ -141,6 +147,7 @@ const timescale = debug && params.has('timescale') ? Number(params.get('timescal
 if (debug && params.has('speed')) {
   speed.set(Number(params.get('speed')));
   run.start();
+  ramp.jumpTo(speed.getSpeedKmh()); // 테스트는 가속 없이 바로 그 속도로
   controls.refresh();
 }
 
@@ -175,7 +182,8 @@ renderer.setAnimationLoop((nowMs) => {
   const realDtSec = lastNowMs < 0 ? 0 : ((nowMs - lastNowMs) / 1000) * timescale;
   lastNowMs = nowMs;
 
-  const speedKmh = speed.getSpeedKmh();
+  const setKmh = speed.getSpeedKmh(); // 입력한 속도 (화면 숫자)
+  const speedKmh = ramp.update(setKmh, realDtSec, run.running); // 지금 실제 속도 (가속 중이면 더 느림)
   const elapsedBefore = run.elapsedSec;
   const event = run.update(speedKmh, realDtSec);
   // 실제로 기록된 시간만큼만(완주 순간 잘린 시간 반영) 칼로리를 더함
@@ -191,7 +199,7 @@ renderer.setAnimationLoop((nowMs) => {
   road.update(distanceM);
   runner.update(gait, RUNNER_LANE_X, distanceM, animDtSec);
   const nowSec = nowMs / 1000;
-  debugFriendFeed?.update(nowSec, speedKmh, realDtSec, run.running);
+  debugFriendFeed?.update(nowSec, setKmh, realDtSec, run.running);
   cameraRig.update({
     runnerX: RUNNER_LANE_X,
     distanceM,
@@ -202,8 +210,8 @@ renderer.setAnimationLoop((nowMs) => {
     userHeightM: heightM(),
   });
   remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
-  hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
-  lobby.update(run.phase, countdownSec);
+  hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh: setKmh });
+  lobby.update(run.phase, countdownSec, setKmh);
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);
   debugPanel.update(settings.get().showDebug, nowMs, readDebugValues);
@@ -223,7 +231,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

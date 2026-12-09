@@ -133,12 +133,17 @@
       <div class="room-code-row"><span class="label">방 코드</span><b id="room-code">----</b></div>
       <small class="room-hint">친구에게 코드를 알려 주세요</small>
       <ul id="room-members" class="room-members"></ul>
+      <div class="room-speed"><span class="label">내 시작 속도</span><b id="room-speed">8.0</b><small>km/h</small></div>
+      <small class="room-hint">트레드밀에 맞춰 아래 −/+로 정해요</small>
       <button id="btn-room-start" class="btn wide" type="button">다 모였어요, 출발!</button>
       <div id="room-wait" class="room-wait">방장이 출발을 누르면 같이 시작해요</div>
       <button id="btn-room-leave" class="link" type="button">방 나가기</button>
     </section>
     <!-- 같이 출발 카운트다운 -->
-    <div id="countdown" class="countdown" aria-live="assertive" hidden></div>
+    <div id="countdown" class="countdown" aria-live="assertive" hidden>
+      <b id="countdown-num"></b>
+      <small id="countdown-hint">"출발!"에 맞춰 트레드밀을 켜요</small>
+    </div>
 
     <!-- 완주·끝내기 화면 -->
     <div id="overlay-finish" class="overlay" role="dialog" aria-labelledby="finish-title" hidden>

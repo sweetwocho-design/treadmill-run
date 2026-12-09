@@ -34,6 +34,9 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   const startButton = /** @type {HTMLButtonElement} */ ($('btn-room-start'));
   const waitText = $('room-wait');
   const countdown = $('countdown');
+  const countdownNum = $('countdown-num');
+  const countdownHint = $('countdown-hint');
+  const roomSpeed = $('room-speed');
   preview.width = BIB.texW;
   preview.height = BIB.texH;
 
@@ -117,20 +120,27 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
     /**
      * 매 프레임. @param {import('../sim/run-state.js').RunPhase} phase
      * @param {number | null} remainingSec 출발까지 남은 초 (session.update 결과)
+     * @param {number} speedKmh 내가 입력한 속도 (대기실에 크게 보여 줌)
      */
-    update(phase, remainingSec) {
+    update(phase, remainingSec, speedKmh) {
       const ready = phase === 'ready';
       const showOpen = ready && !session.joined;
       if (openButton.hidden === showOpen) openButton.hidden = !showOpen;
       const showPanel = session.joined && ready && remainingSec === null;
       if (panel.hidden === showPanel) panel.hidden = !showPanel;
       if (!ready && overlay.visible) overlay.hide();
+      if (showPanel) {
+        const t = speedKmh.toFixed(1);
+        if (roomSpeed.textContent !== t) roomSpeed.textContent = t;
+      }
 
       let text = '';
       if (remainingSec !== null && remainingSec > 0) text = String(Math.ceil(remainingSec));
       else if (remainingSec === 0) goUntilMs = performance.now() + 1000;
       if (!text && performance.now() < goUntilMs) text = '출발!';
-      if (countdown.textContent !== text) countdown.textContent = text;
+      if (countdownNum.textContent !== text) countdownNum.textContent = text;
+      const hint = text !== '' && text !== '출발!';
+      if (countdownHint.hidden === hint) countdownHint.hidden = !hint;
       if (countdown.hidden === !!text) countdown.hidden = !text;
     },
   };

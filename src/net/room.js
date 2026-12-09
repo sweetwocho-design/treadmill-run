@@ -1,6 +1,6 @@
 // 방 진행: 들어가기·나가기, 누가 있는지, 방장 출발 → 모두 같은 시각에 출발, 달리는 동안 1초마다 내 상태 보내기.
 // 화면(DOM)은 모른다 → 단위 테스트 가능. 통신은 Transport(가짜 또는 Supabase).
-import { FRIENDS, NET, ROOM } from '../config.js';
+import { CLOCK_SYNC, FRIENDS, NET, ROOM } from '../config.js';
 
 /** @typedef {import('./transport.js').Member} Member */
 /** @typedef {import('../sim/remote-runner.js').RemoteState} RemoteState */
@@ -36,6 +36,16 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
   let lastPhase = '';
   const listeners = new Set();
   const unsubs = [];
+  /**
+   * 시계 차이: 상대 시계 - 내 시계(ms). 신호를 주고받은 시간(왕복)이 가장 짧았던 것을 쓴다(지연 영향이 가장 적음).
+   * @type {Map<string, { offsetMs: number, rttMs: number, samples: number }>}
+   */
+  const clocks = new Map();
+
+  function ping(id) { transport.send('ping', { to: id, t0: wallNow() }); }
+
+  /** 상대가 보낸 시각을 내 시계로 바꾼다 (아직 못 쟀으면 그대로) */
+  function toLocal(fromId, ms) { return ms - (clocks.get(fromId)?.offsetMs ?? 0); }
 
   function sendState() {
     const s = getMyState();
@@ -57,6 +67,8 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
     get isHost() { return isHost; },
     get members() { return members; },
     get startAt() { return startAt; },
+    /** 시계 차이(ms, 상대 - 나). 테스트·디버그용 */
+    clockOffsetMs(id) { return clocks.get(id)?.offsetMs ?? null; },
     /** 출발을 누를 수 있는가: 방장, 또는 방장이 나갔으면 누구나 */
     get canStart() { return joined && startAt === null && (isHost || !members.some((m) => m.host)); },
     /** 화면을 다시 그릴 때 (멤버·출발 예약이 바뀌면) */
@@ -72,14 +84,31 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
         code = roomCode;
         isHost = host;
         unsubs.push(transport.onMembers((list) => {
-          const added = list.some((m) => !members.some((o) => o.id === m.id));
+          const newcomers = list.filter((m) => m.id !== transport.selfId && !members.some((o) => o.id === m.id));
+          const added = newcomers.length > 0;
           members = list;
+          for (const m of newcomers) if (!clocks.has(m.id)) ping(m.id); // 새로 만난 사람과 시계 맞추기
           friends.setMembers(list.filter((m) => m.id !== transport.selfId));
           if (added && joined) sendState(); // 새로 들어온 사람도 내 위치를 바로 알게
           emit();
         }));
         unsubs.push(transport.on('state', (p, from) => friends.receive(from, p, perfNowSec())));
-        unsubs.push(transport.on('start', (p) => { if (Number.isFinite(p?.startAt)) scheduleStart(p.startAt); }));
+        unsubs.push(transport.on('start', (p, from) => { if (Number.isFinite(p?.startAt)) scheduleStart(toLocal(from, p.startAt)); }));
+        // 시계 맞추기: ping을 받으면 내 시각을 붙여 돌려주고, pong을 받으면 차이를 계산
+        unsubs.push(transport.on('ping', (p, from) => {
+          if (p?.to === transport.selfId) transport.send('pong', { to: from, t0: p.t0, t1: wallNow() });
+        }));
+        unsubs.push(transport.on('pong', (p, from) => {
+          if (p?.to !== transport.selfId || !Number.isFinite(p.t0) || !Number.isFinite(p.t1)) return;
+          const t2 = wallNow();
+          const rttMs = t2 - p.t0;
+          const offsetMs = p.t1 - (p.t0 + rttMs / 2); // 상대가 답한 순간 = 왕복의 가운데로 침
+          const c = clocks.get(from) ?? { offsetMs, rttMs, samples: 0 };
+          if (rttMs <= c.rttMs) { c.offsetMs = offsetMs; c.rttMs = rttMs; }
+          c.samples++;
+          clocks.set(from, c);
+          if (c.samples < CLOCK_SYNC.samples) ping(from);
+        }));
         await transport.join(roomCode, { id: transport.selfId, nickname: profile.nickname, bib: profile.bib, color: colorForId(transport.selfId), host });
         joined = true;
         sendState();
@@ -87,6 +116,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
       } catch (err) {
         for (const u of unsubs.splice(0)) u();
         members = []; code = ''; isHost = false; joined = false;
+        clocks.clear();
         friends.setMembers([]);
         emit();
         throw err;
@@ -95,6 +125,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
 
     async leave() {
       for (const u of unsubs.splice(0)) u();
+      clocks.clear();
       await transport.leave();
       friends.setMembers([]);
       members = [];

@@ -399,9 +399,15 @@ html, body {
 .room-panel .link { font-size: 18px; padding: 10px; }
 
 .countdown {
-  position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
-  font-size: 160px; font-weight: 900; color: #fff; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); pointer-events: none;
+  position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  color: #fff; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); pointer-events: none;
 }
+.countdown b { font-size: 160px; font-weight: 900; line-height: 1; }
+.countdown small { font-size: 22px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: rgba(16, 24, 40, 0.6); }
+.countdown small[hidden] { display: none; }
+.room-speed { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.room-speed b { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.room-speed small { font-size: 16px; color: var(--muted); }
 .countdown[hidden] { display: none; }
 /* 방에 있을 땐 혼자 시작 버튼 대신 대기실의 출발 버튼으로 */
 body.in-room #btn-start[data-phase='ready'] { visibility: hidden; }

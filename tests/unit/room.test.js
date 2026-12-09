@@ -9,7 +9,7 @@ const open = [];
 afterEach(async () => { await Promise.all(open.splice(0).map((s) => s.leave())); });
 
 /** 기기 하나: 가짜 연결 + 달리기 상태 흉내 + 방 */
-function device(id, clock) {
+function device(id, clock, skewMs = 0) {
   const me = { distanceM: 0, speedKmh: 8, phase: 'ready' };
   const friends = createFriends();
   const sent = [];
@@ -21,8 +21,8 @@ function device(id, clock) {
   const session = createRoomSession({
     transport, friends,
     getMyState: () => me,
-    onGo: (lateSec) => { me.phase = 'running'; wentAt = clock.wall; late = lateSec; },
-    wallNow: () => clock.wall,
+    onGo: (lateSec) => { me.phase = 'running'; wentAt = clock.wall; late = lateSec; }, // wentAt = 실제(공통) 시각
+    wallNow: () => clock.wall + skewMs,
     perfNowSec: () => clock.perf,
   });
   open.push(session);
@@ -59,6 +59,24 @@ describe('방', () => {
     a.session.update(); b.session.update();
     expect(a.wentAt).toBe(6000);
     expect(b.wentAt).toBe(6000);
+  });
+
+  it('기기 시계가 3초 어긋나 있어도 실제로는 같은 순간에 출발한다', async () => {
+    const clock = { wall: 1000, perf: 0 };
+    const a = device('a', clock); // 방장(PC): 시계가 정확
+    const b = device('b', clock, -3000); // 친구 폰: 시계가 3초 늦음
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    for (let i = 0; i < 15; i++) await tick(); // 시계 맞추기 신호가 오가길 기다림
+    expect(b.session.clockOffsetMs('a')).toBeCloseTo(3000, -1);
+    expect(a.session.clockOffsetMs('b')).toBeCloseTo(-3000, -1);
+    a.session.requestStart();
+    await tick();
+    for (clock.wall = 1000; clock.wall <= 20000 && !(a.wentAt && b.wentAt); clock.wall += 10) {
+      a.session.update(); b.session.update();
+    }
+    expect(a.wentAt).not.toBeNull();
+    expect(Math.abs(a.wentAt - b.wentAt)).toBeLessThanOrEqual(50);
   });
 
   it('화면이 꺼져 있다 늦게 돌아오면 늦은 만큼 알려 준다 (이미 달린 것으로 치게)', async () => {

@@ -34,12 +34,18 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   await expect(b.locator('#btn-room-start')).toBeHidden();
   await expect(b.locator('#room-wait')).toBeVisible();
   await expect(a.locator('#btn-start')).toBeHidden(); // 혼자 시작 버튼은 숨김
+  // 대기실에서 내 시작 속도가 보이고 아래 +로 바뀜
+  await expect(a.locator('#room-speed')).toHaveText('8.0');
+  await a.locator('#btn-plus').click();
+  await expect(a.locator('#room-speed')).toHaveText('8.1');
+  await a.locator('#btn-minus').click();
   await a.screenshot({ path: 'tests/e2e/screenshots/a3-room.png' });
 
   // 방장 출발 → 카운트다운 → 같이 출발
   await a.locator('#btn-room-start').click();
   await expect(a.locator('#countdown')).toBeVisible();
   await expect(b.locator('#countdown')).toBeVisible();
+  await expect(b.locator('#countdown-hint')).toBeVisible();
   await b.screenshot({ path: 'tests/e2e/screenshots/a3-countdown.png' });
   await a.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 8000 });
   await b.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 8000 });
@@ -48,6 +54,9 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   console.log(`출발 시각 차이 ${Math.abs(ta - tb)}ms`);
   expect(Math.abs(ta - tb)).toBeLessThan(500);
 
+  // 출발 직후엔 트레드밀처럼 서서히 빨라짐
+  const early = await a.evaluate(() => window.__game.rampKmh);
+  expect(early).toBeLessThan(4);
   // 3초 뒤: 서로의 캡슐이 보이고 거리가 맞음
   await a.waitForTimeout(3000);
   const ga = await a.evaluate(() => window.__game);
@@ -104,7 +113,7 @@ test('출발 때 화면이 멈춰 있던 탭도, 돌아오면 같은 거리에�
   const framesBefore = await b.evaluate(() => window.__game.renderCount);
   await a.locator('#btn-room-start').click();
   await a.waitForFunction(() => window.__game.phase === 'running', null, { timeout: 8000 });
-  await a.waitForTimeout(3000); // 출발하고 3초 지나서야 돌아옴
+  await a.waitForTimeout(6000); // 출발하고 6초 지나서야 돌아옴
   expect(await b.evaluate(() => window.__game.renderCount)).toBe(framesBefore); // 정말 멈춰 있었음
   await b.evaluate(() => {
     window.requestAnimationFrame = window.__realRaf;
@@ -115,6 +124,6 @@ test('출발 때 화면이 멈춰 있던 탭도, 돌아오면 같은 거리에�
   const da = await a.evaluate(() => window.__game.distanceM);
   const db = await b.evaluate(() => window.__game.distanceM);
   console.log(`방장 ${da.toFixed(1)}m / 늦게 돌아온 탭 ${db.toFixed(1)}m`);
-  expect(db).toBeGreaterThan(5); // 3초 넘게 달린 거리(8km/h ≈ 2.2m/s)가 이미 반영됨
+  expect(db).toBeGreaterThan(3); // 가속하며 6초 달린 거리(약 5m)가 이미 반영됨
   expect(Math.abs(da - db)).toBeLessThan(2);
 });

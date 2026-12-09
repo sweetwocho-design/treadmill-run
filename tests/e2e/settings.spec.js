@@ -7,8 +7,15 @@ const readDebug = async (page, key) => {
   return line?.slice(key.length + 1);
 };
 
+/** 출발·이어달리기 뒤 트레드밀 가속이 끝나고 박자가 자리 잡을 때까지 */
+const waitFullSpeed = async (page) => {
+  await page.waitForFunction(() => window.__game.rampKmh >= 8, null, { timeout: 15000 });
+  await page.waitForTimeout(1500);
+};
+
 test('설정 화면: 키 190 → 같은 속도에서 케이던스가 170cm보다 낮다, 새로고침해도 유지', async ({ page }) => {
-  await page.goto('/');
+  test.setTimeout(60000);
+  await page.goto('/?debug=1');
   await page.locator('#btn-settings').click();
   await expect(page.locator('#overlay-settings')).toBeVisible();
   await page.locator('#toggle-debug').click();
@@ -18,7 +25,7 @@ test('설정 화면: 키 190 → 같은 속도에서 케이던스가 170cm보다
   await page.locator('#btn-start').click();
   await expect(page.locator('#btn-settings')).toBeHidden(); // 달리는 중엔 숨김
   await expect(page.locator('#debug-panel')).toBeVisible();
-  await page.waitForTimeout(2500);
+  await waitFullSpeed(page);
   const spm170 = Number(await readDebug(page, 'spm'));
   expect(spm170).toBeCloseTo(163, -1);
 
@@ -32,7 +39,7 @@ test('설정 화면: 키 190 → 같은 속도에서 케이던스가 170cm보다
   await expect(page.locator('#cadence-value')).not.toHaveText(String(spm170)); // 추천값도 키를 따라감
 
   await page.locator('#btn-start').click(); // 이어달리기
-  await page.waitForTimeout(2500);
+  await waitFullSpeed(page);
   const spm190 = Number(await readDebug(page, 'spm'));
   console.log(`8km/h 케이던스: 170cm ${spm170} → 190cm ${spm190}`);
   expect(spm190).toBeLessThan(spm170 - 3);
