@@ -18,7 +18,7 @@ export function colorForId(id) {
  *   friends: ReturnType<import('../sim/friends.js').createFriends>,
  *   getMyState: () => { distanceM: number, speedKmh: number, phase: RemoteState['phase'] },
  *   onGo: (lateSec: number) => void,
- *   onCheer?: (from: Member, kind: string) => void,
+ *   onCheer?: (from: Member, kind: string, count: number) => void,
  *   wallNow?: () => number,
  *   perfNowSec?: () => number,
  * }} deps wallNow: 기기끼리 맞추는 시계(ms, 출발 시각용). perfNowSec: 친구 움직임 계산용 시계(초)
@@ -40,7 +40,14 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
   let seq = 0;
   let nextSendSec = 0;
   let lastPhase = '';
-  let lastCheerSec = -Infinity;
+  /** 아직 안 보낸 응원 { kind: 개수 }, 보낼 시각 */
+  let pendingCheers = new Map();
+  let cheerFlushSec = Infinity;
+  function flushCheers() {
+    for (const [kind, count] of pendingCheers) transport.send('cheer', { kind, count });
+    pendingCheers = new Map();
+    cheerFlushSec = Infinity;
+  }
   const listeners = new Set();
   const unsubs = [];
   /**
@@ -103,7 +110,8 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
         unsubs.push(transport.on('start', (p, from) => { if (Number.isFinite(p?.startAt)) scheduleStart(toLocal(from, p.startAt)); }));
         unsubs.push(transport.on('cheer', (p, from) => {
           const m = members.find((x) => x.id === from);
-          if (m) onCheer?.(m, cheerKind(p?.kind));
+          const count = Math.max(1, Math.min(CHEER.maxPerBatch, Math.floor(Number(p?.count) || 1)));
+          if (m) onCheer?.(m, cheerKind(p?.kind), count);
         }));
         // 시계 맞추기: ping을 받으면 내 시각을 붙여 돌려주고, pong을 받으면 차이를 계산
         unsubs.push(transport.on('ping', (p, from) => {
@@ -128,6 +136,8 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
         for (const u of unsubs.splice(0)) u();
         members = []; code = ''; isHost = false; joined = false;
         clocks.clear();
+      pendingCheers = new Map(); cheerFlushSec = Infinity;
+        pendingCheers = new Map(); cheerFlushSec = Infinity;
         friends.setMembers([]);
         emit();
         throw err;
@@ -137,6 +147,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
     async leave() {
       for (const u of unsubs.splice(0)) u();
       clocks.clear();
+      pendingCheers = new Map(); cheerFlushSec = Infinity;
       await transport.leave();
       friends.setMembers([]);
       members = [];
@@ -147,17 +158,17 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
       emit();
     },
 
-    /** 응원 보내기. 연타는 cooldownSec에 한 번만. @param {string} [kind] CHEER.kinds의 id @returns {boolean} 보냈으면 true */
+    /**
+     * 응원 보내기. 몇 번이든 눌러도 되고, batchSec 동안 모아서 update()에서 한 번에 보낸다.
+     * @param {string} [kind] CHEER.kinds의 id @returns {boolean} 받아들였으면 true
+     */
     sendCheer(kind) {
       if (!joined) return false;
-      const now = perfNowSec();
-      if (now - lastCheerSec < CHEER.cooldownSec) return false;
-      lastCheerSec = now;
-      transport.send('cheer', { kind: cheerKind(kind) });
+      const k = cheerKind(kind);
+      pendingCheers.set(k, Math.min(CHEER.maxPerBatch, (pendingCheers.get(k) ?? 0) + 1));
+      if (cheerFlushSec === Infinity) cheerFlushSec = perfNowSec() + CHEER.batchSec;
       return true;
     },
-    /** 다시 응원할 수 있을 때까지 남은 초 (버튼 표시용) */
-    cheerCooldownSec() { return Math.max(0, CHEER.cooldownSec - (perfNowSec() - lastCheerSec)); },
 
     /** 방장이 출발: 지금부터 countdownSec 뒤 */
     requestStart() {
@@ -183,6 +194,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
       }
       const s = getMyState();
       const nowSec = perfNowSec();
+      if (nowSec >= cheerFlushSec) flushCheers();
       if (s.phase !== lastPhase) {
         lastPhase = s.phase;
         sendState();

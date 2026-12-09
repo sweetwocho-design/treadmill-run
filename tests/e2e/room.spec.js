@@ -94,35 +94,36 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   expect(errors).toEqual([]);
 });
 
-test('응원: 6가지 중 골라 보내면 상대 화면에 이모티콘만 떠오르고, 연타는 막힘', async ({ context }) => {
+test('응원: 5가지 중 마음껏 눌러 보내면 양쪽 화면에 이모티콘이 빠르게 떠올랐다 사라짐', async ({ context }) => {
   test.setTimeout(60000);
   const { a, b } = await startRoomPair(context);
   const errors = [];
   for (const p of [a, b]) p.on('pageerror', (e) => errors.push(e.message));
-  // 응원: 버튼 → 6가지 중 고르기 → B 화면 오른쪽에 이모티콘만 떠오름(누가 보냈는지는 안 보임), 보낸 직후엔 잠깐 못 보냄
+
   await expect(a.locator('#btn-cheer')).toBeVisible();
   await a.locator('#btn-cheer').click();
-  await expect(a.locator('#cheer-picker button')).toHaveCount(6);
+  await expect(a.locator('#cheer-picker button')).toHaveCount(5);
   await expect(a.locator('#cheer-picker')).toBeVisible();
+  // 하트 3번 연타 + 박수 1번: 칸은 열린 채로, 내 화면에도 바로 떠오름
+  // (사람 손 연타처럼 빠르게: 0.4초 안의 연타는 한 묶음으로 감)
+  await a.evaluate(() => {
+    const b = document.querySelector('#cheer-picker [data-kind="heart"]');
+    b.click(); b.click(); b.click();
+  });
+  await a.locator('#cheer-picker [data-kind="clap"]').click();
+  await expect(a.locator('#cheer-picker')).toBeVisible();
+  expect(await a.evaluate(() => window.__game.cheerFloats)).toBe(4);
   await a.screenshot({ path: 'tests/e2e/screenshots/a5-picker.png' });
-  // 바쁜 컴퓨터에선 캡처가 오래 걸려 저절로 닫혔을 수 있음 → 다시 열기
-  if (await a.locator('#cheer-picker').isHidden()) await a.locator('#btn-cheer').click();
-  await a.locator('#cheer-picker [data-kind="heart"]').click();
-  await expect(a.locator('#cheer-picker')).toBeHidden();
-  await expect(a.locator('#btn-cheer')).toHaveText('❤️ 보냈어요');
-  await a.locator('#btn-cheer').click(); // 쉬는 동안엔 칸이 안 열림
-  await expect(a.locator('#cheer-picker')).toBeHidden();
-  const float = b.locator('#cheer-floats .cheer-float');
-  await expect(float).toHaveText('❤️');
-  await b.waitForTimeout(700);
+
+  // 상대 화면: 같은 개수만큼 이모티콘만 떠오름 (누가 보냈는지는 안 보임), 소리는 묶음마다 한 번
+  await b.waitForFunction(() => window.__game.cheerFloats >= 4, null, { timeout: 5000 });
   await b.screenshot({ path: 'tests/e2e/screenshots/a5-cheer.png' });
-  expect(await b.evaluate(() => window.__game.cheers)).toBe(1);
-  await expect(a.locator('#cheer-floats .cheer-float')).toHaveCount(0); // 보낸 사람에겐 안 뜸
-  await expect(float).toHaveCount(0, { timeout: 4000 }); // 잠시 뒤 사라짐
-  await expect(a.locator('#btn-cheer')).toHaveText('👏 응원'); // 다시 보낼 수 있음
-  // 열고 안 고르면 저절로 닫힘
-  await a.locator('#btn-cheer').click();
-  await expect(a.locator('#cheer-picker')).toBeVisible();
+  expect(await b.evaluate(() => window.__game.cheerFloats)).toBe(4);
+  expect(await b.evaluate(() => window.__game.cheers)).toBeLessThanOrEqual(2);
+  const floatText = await b.locator('#cheer-floats').textContent();
+  expect(floatText).not.toContain('달림이');
+  await expect(b.locator('#cheer-floats .cheer-float')).toHaveCount(0, { timeout: 4000 }); // 빠르게 사라짐
+  // 마지막으로 누르고 4초 지나면 칸이 저절로 닫힘
   await expect(a.locator('#cheer-picker')).toBeHidden({ timeout: 6000 });
   expect(errors).toEqual([]);
 });

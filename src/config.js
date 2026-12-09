@@ -168,18 +168,20 @@ export const CLOCK_SYNC = {
 };
 // 응원 버튼 (기획 8장): 누르면 같은 방 친구 화면에 표시 + 박수 소리
 export const CHEER = {
-  cooldownSec: 2, // 연타 막기: 보낸 뒤 이 시간 동안은 다시 안 보냄
-  showSec: 3, // 받은 응원이 떠오르다 사라지는 시간
-  pickerCloseSec: 4, // 고르는 칸을 열고 아무것도 안 누르면 닫힘
-  maxFloats: 5, // 한꺼번에 떠 있는 응원 수 (많이 와도 화면을 덮지 않게)
-  // 실시간 방송 반응처럼 가볍게 고르는 응원. 첫 번째가 기본
+  // 실시간 방송 반응처럼 마음껏 눌러도 됨. 대신 서버로는 잠깐 모았다가 한 번에 ("❤️ 5번")
+  batchSec: 0.4,
+  maxPerBatch: 10, // 한 번에 보내는 최대 개수 (이상한 값이 와도 이만큼만 띄움)
+  burstGapMs: 110, // 묶여 온 응원을 이 간격으로 하나씩 띄움
+  showSec: 1.6, // 빠르게 떠올랐다 사라지는 시간
+  pickerCloseSec: 4, // 마지막으로 누르고 이만큼 안 누르면 칸이 닫힘
+  maxFloats: 8, // 한꺼번에 떠 있는 개수 상한 (여럿이 연타해도 길·내 캐릭터를 덮지 않게)
+  // 5가지 = 한 줄에 크게 들어가고 바로 고를 수 있는 수, 감정이 겹치지 않게 (사용자 결정 2026-12-09). 첫 번째가 기본
   kinds: [
-    { id: 'clap', emoji: '👏', label: '박수' },
     { id: 'heart', emoji: '❤️', label: '좋아요' },
-    { id: 'fire', emoji: '🔥', label: '불타요' },
-    { id: 'muscle', emoji: '💪', label: '힘내요' },
-    { id: 'thumbs', emoji: '👍', label: '최고' },
-    { id: 'run', emoji: '🏃', label: '같이 달려요' },
+    { id: 'smile', emoji: '😄', label: '웃음' },
+    { id: 'party', emoji: '🎉', label: '축하' },
+    { id: 'hundred', emoji: '💯', label: '최고' },
+    { id: 'clap', emoji: '👏', label: '박수' },
   ],
 };
 // 속도 숫자판: 속도 숫자를 누르면 트레드밀 숫자 버튼처럼 정수 속도를 한 번에 (사용자 요청 2026-12-09: 1~15, 한 줄에 5개씩 3줄)

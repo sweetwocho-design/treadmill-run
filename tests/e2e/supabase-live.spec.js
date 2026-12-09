@@ -56,8 +56,8 @@ test('실제 서버: 서로 다른 두 기기가 같은 방에서 같이 출발�
   expect(gb.friendsVisible).toBe(1);
   await b.screenshot({ path: 'tests/e2e/screenshots/a4-live.png' });
   await a.locator('#btn-cheer').click();
-  await a.locator('#cheer-picker [data-kind="fire"]').click();
-  await expect(b.locator('#cheer-floats .cheer-float')).toContainText('🔥', { timeout: 5000 });
+  await a.locator('#cheer-picker [data-kind="party"]').click();
+  await expect(b.locator('#cheer-floats .cheer-float').first()).toContainText('🎉', { timeout: 5000 });
   console.log(logs.join('\n') || '콘솔 오류 없음');
 
   // 나가면 상대 목록에서 빠짐

@@ -41,7 +41,7 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   const cheerPicker = $('cheer-picker');
   const cheerFloats = $('cheer-floats');
   let pickerCloseAtMs = 0;
-  let lastSentEmoji = CHEER.kinds[0].emoji;
+  let cheerFloatCount = 0; // 띄운 응원 수 (테스트용)
   cheerPicker.replaceChildren(...CHEER.kinds.map((k) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -111,19 +111,37 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   });
   startButton.addEventListener('click', () => { onUserGesture(); session.requestStart(); });
   $('btn-room-leave').addEventListener('click', () => session.leave());
-  // 응원: 버튼 → 고르는 칸(6가지) → 하나 누르면 보내고 닫힘
+  // 응원: 버튼 → 고르는 칸(5가지). 칸은 누르는 동안 열려 있고, 몇 번이든 눌러도 됨 (내 화면에도 떠오름)
   cheerButton.addEventListener('click', () => {
     onUserGesture();
-    if (session.cheerCooldownSec() > 0) return;
     setPicker(cheerPicker.hidden);
   });
   cheerPicker.addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest('button');
     if (!b) return;
-    const kind = CHEER.kinds.find((k) => k.id === b.dataset.kind);
-    if (kind && session.sendCheer(kind.id)) lastSentEmoji = kind.emoji;
-    setPicker(false);
+    if (session.sendCheer(b.dataset.kind)) spawnFloat(b.dataset.kind);
+    setPicker(true); // 누를 때마다 닫히는 시간을 다시 셈
   });
+
+  /** 이모티콘 하나가 좌우로 살랑이며 빠르게 떠올랐다 사라짐 */
+  function spawnFloat(kindId) {
+    const kind = CHEER.kinds.find((k) => k.id === kindId) ?? CHEER.kinds[0];
+    const item = document.createElement('div');
+    item.className = 'cheer-float';
+    item.dataset.kind = kind.id;
+    item.style.setProperty('--x', `${Math.round(Math.random() * -36)}px`);
+    item.style.setProperty('--sway', `${(Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10)}px`);
+    const durSec = CHEER.showSec * (0.85 + Math.random() * 0.15);
+    item.style.setProperty('--dur', `${durSec.toFixed(2)}s`);
+    const emoji = document.createElement('span');
+    emoji.className = 'emoji';
+    emoji.textContent = kind.emoji;
+    item.append(emoji);
+    cheerFloats.append(item);
+    cheerFloatCount++;
+    while (cheerFloats.children.length > CHEER.maxFloats) cheerFloats.firstElementChild?.remove();
+    setTimeout(() => item.remove(), durSec * 1000 + 50);
+  }
 
   function renderRoom() {
     $('room-code').textContent = session.code || '----';
@@ -148,26 +166,13 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   let goUntilMs = 0;
   return {
     get visible() { return overlay.visible; },
+    get cheerFloatCount() { return cheerFloatCount; },
     /**
-     * 응원을 받았을 때: 오른쪽에서 이모티콘만 살랑살랑 떠올랐다 사라짐.
+     * 응원을 받았을 때: 이모티콘만 개수만큼 하나씩 떠오름.
      * 누가 보냈는지는 안 보여 줌 (꼭 답해야 할 것 같은 부담 없이 자연스럽게 주고받게)
      */
-    showCheer(_from, kindId) {
-      const kind = CHEER.kinds.find((k) => k.id === kindId) ?? CHEER.kinds[0];
-      const item = document.createElement('div');
-      item.className = 'cheer-float';
-      item.dataset.kind = kind.id;
-      // 하나하나 조금씩 다른 자리·흔들림·속도로
-      item.style.setProperty('--x', `${Math.round(Math.random() * -36)}px`);
-      item.style.setProperty('--sway', `${(Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 10)}px`);
-      item.style.setProperty('--dur', `${(CHEER.showSec * (0.85 + Math.random() * 0.15)).toFixed(2)}s`);
-      const emoji = document.createElement('span');
-      emoji.className = 'emoji';
-      emoji.textContent = kind.emoji;
-      item.append(emoji);
-      cheerFloats.append(item);
-      while (cheerFloats.children.length > CHEER.maxFloats) cheerFloats.firstElementChild?.remove();
-      setTimeout(() => item.remove(), CHEER.showSec * 1000);
+    showCheer(kindId, count = 1) {
+      for (let i = 0; i < count; i++) setTimeout(() => spawnFloat(kindId), i * CHEER.burstGapMs);
     },
     /**
      * 매 프레임. @param {import('../sim/run-state.js').RunPhase} phase
@@ -195,18 +200,11 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
       if (countdownHint.hidden === hint) countdownHint.hidden = !hint;
       if (countdown.hidden === !!text) countdown.hidden = !text;
 
-      // 응원 버튼: 같이 달리는 중에만 (일시정지 땐 그 자리에 설정 버튼), 보낸 직후엔 잠깐 쉬는 모양
+      // 응원 버튼: 같이 달리는 중에만 (일시정지 땐 그 자리에 설정 버튼)
       const showCheer = session.joined && phase === 'running';
       if (cheerButton.hidden === showCheer) cheerButton.hidden = !showCheer;
       if (!showCheer && !cheerPicker.hidden) setPicker(false);
       if (!cheerPicker.hidden && performance.now() > pickerCloseAtMs) setPicker(false); // 안 고르면 저절로 닫힘
-      if (showCheer) {
-        const cooling = session.cheerCooldownSec() > 0;
-        if ((cheerButton.dataset.cooling === 'true') !== cooling) {
-          cheerButton.dataset.cooling = String(cooling);
-          cheerButton.textContent = cooling ? `${lastSentEmoji} 보냈어요` : '👏 응원';
-        }
-      }
     },
   };
 }

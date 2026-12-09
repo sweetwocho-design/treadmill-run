@@ -94,7 +94,7 @@ export function createFootsteps() {
     get scheduledCount() { return scheduledCount; },
     /** 응원 소리를 낸 횟수 (테스트용) */
     get cheerCount() { return cheerCount; },
-    /** 응원 받았을 때 작게: 박수는 "짝짝", 나머지는 "띵-똥" (발소리 음량을 따름, 소리 끄면 안 남) */
+    /** 응원 받았을 때 작게 (묶음마다 한 번): 박수는 "짝짝", 나머지는 "띵-똥" (발소리 음량을 따름, 소리 끄면 안 남) */
     cheer(kind = 'clap') {
       cheerCount++;
       if (volume <= 0 || !ctx || ctx.state !== 'running') return;

@@ -23,7 +23,7 @@ function device(id, clock, skewMs = 0) {
     transport, friends,
     getMyState: () => me,
     onGo: (lateSec) => { me.phase = 'running'; wentAt = clock.wall; late = lateSec; }, // wentAt = 실제(공통) 시각
-    onCheer: (m, kind) => cheers.push(`${m.nickname}:${kind}`),
+    onCheer: (m, kind, count) => cheers.push(`${m.nickname}:${kind}:${count}`),
     wallNow: () => clock.wall + skewMs,
     perfNowSec: () => clock.perf,
   });
@@ -138,23 +138,29 @@ describe('방', () => {
     expect(b.session.canStart).toBe(true);
   });
 
-  it('응원: 상대에게만 가고, 2초 안에 여러 번 눌러도 1번만', async () => {
+  it('응원: 마음껏 눌러도 되고, 0.4초 동안 모아 종류별로 한 번에 보낸다', async () => {
     const clock = { wall: 0, perf: 10 };
     const a = device('a', clock); const b = device('b', clock);
     await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
     await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
     await tick();
-    expect(a.session.sendCheer('heart')).toBe(true);
-    expect(a.session.sendCheer('fire')).toBe(false);
-    clock.perf = 11.9;
-    expect(a.session.sendCheer()).toBe(false);
+    a.sent.length = 0;
+    for (let i = 0; i < 3; i++) expect(a.session.sendCheer('heart')).toBe(true);
+    a.session.sendCheer('없는종류'); // 모르는 종류는 기본(하트)
+    a.session.sendCheer('clap');
+    a.session.update();
+    expect(a.sent.filter(([e]) => e === 'cheer')).toHaveLength(0); // 아직 모으는 중
+    clock.perf = 10.5;
+    a.session.update();
+    expect(a.sent.filter(([e]) => e === 'cheer')).toHaveLength(2); // 하트 4번 + 박수 1번 = 메시지 2개
     await tick();
-    expect(b.cheers).toEqual(['가:heart']);
+    expect(b.cheers).toEqual(['가:heart:4', '가:clap:1']);
     expect(a.cheers).toEqual([]);
-    clock.perf = 12.1;
-    expect(a.session.sendCheer('없는종류')).toBe(true); // 모르는 종류는 박수로
+    for (let i = 0; i < 30; i++) a.session.sendCheer('party'); // 아주 많이 눌러도 한 번에 최대 10개
+    clock.perf = 11;
+    a.session.update();
     await tick();
-    expect(b.cheers).toEqual(['가:heart', '가:clap']);
+    expect(b.cheers.at(-1)).toBe('가:party:10');
   });
 
   it('같은 id는 어느 기기에서나 같은 색', () => {

@@ -114,8 +114,8 @@ const room = createRoomSession({
   transport,
   friends,
   getMyState: () => ({ distanceM: run.distanceM, speedKmh: ramp.kmh, phase: run.phase }),
-  onCheer: (from, kind) => {
-    lobby.showCheer(from, kind);
+  onCheer: (from, kind, count) => {
+    lobby.showCheer(kind, count);
     footsteps.cheer(kind);
   },
   onGo: (lateSec) => {
@@ -241,7 +241,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);
