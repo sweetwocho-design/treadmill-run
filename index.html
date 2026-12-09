@@ -48,6 +48,8 @@
 
     <!-- 설정: 출발 전·일시정지 때만 보임 -->
     <button id="btn-settings" class="chip chip-left" type="button">⚙ 설정</button>
+    <!-- 같이 달리기: 출발 전, 방에 들어가지 않았을 때만 보임 -->
+    <button id="btn-together" class="chip chip-left chip-row2" type="button">👟 같이 달리기</button>
     <!-- 끝내기: 일시정지했을 때만 보임 (달리는 중 실수 방지) -->
     <button id="btn-end" class="chip chip-left chip-row2" type="button" hidden>끝내기</button>
 
@@ -110,6 +112,33 @@
       </div>
       <button id="btn-settings-close" class="btn wide" type="button">닫기</button>
     </div>
+
+    <!-- 같이 달리기: 닉네임·배번표 번호 → 방 만들기 / 코드로 들어가기 -->
+    <div id="overlay-together" class="overlay" role="dialog" aria-labelledby="together-title" hidden>
+      <p id="together-title">같이 달리기</p>
+      <canvas id="bib-preview" class="bib-preview" aria-label="내 배번표 미리보기"></canvas>
+      <label class="field"><span>닉네임</span><input id="input-nickname" type="text" maxlength="8" autocomplete="nickname" enterkeyhint="next" /></label>
+      <label class="field"><span>배번표 번호</span><input id="input-bib" type="text" inputmode="numeric" maxlength="4" placeholder="비우면 자동" /></label>
+      <button id="btn-room-create" class="btn wide" type="button">방 만들기</button>
+      <div class="join-row">
+        <input id="input-room-code" type="text" maxlength="4" placeholder="코드 4자리" autocapitalize="characters" autocomplete="off" aria-label="방 코드" />
+        <button id="btn-room-join" class="btn join" type="button">들어가기</button>
+      </div>
+      <div id="together-error" class="form-error" role="alert"></div>
+      <button id="btn-together-close" class="link" type="button">닫기</button>
+    </div>
+
+    <!-- 대기실: 방 코드·들어온 사람·출발 (출발 전에만) -->
+    <section id="room-panel" class="room-panel" aria-label="같이 달리기 방" hidden>
+      <div class="room-code-row"><span class="label">방 코드</span><b id="room-code">----</b></div>
+      <small class="room-hint">친구에게 코드를 알려 주세요</small>
+      <ul id="room-members" class="room-members"></ul>
+      <button id="btn-room-start" class="btn wide" type="button">다 모였어요, 출발!</button>
+      <div id="room-wait" class="room-wait">방장이 출발을 누르면 같이 시작해요</div>
+      <button id="btn-room-leave" class="link" type="button">방 나가기</button>
+    </section>
+    <!-- 같이 출발 카운트다운 -->
+    <div id="countdown" class="countdown" aria-live="assertive" hidden></div>
 
     <!-- 완주·끝내기 화면 -->
     <div id="overlay-finish" class="overlay" role="dialog" aria-labelledby="finish-title" hidden>

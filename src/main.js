@@ -24,6 +24,10 @@ import { createDebugPanel } from './ui/debug-panel.js';
 import { createSettingsScreen } from './ui/settings.js';
 import { createSettingsStore } from './ui/settings-store.js';
 import { createShakeToggle } from './ui/shake-toggle.js';
+import { createLobby } from './ui/lobby.js';
+import { createFakeTransport } from './net/fake-transport.js';
+import { createProfileStore } from './net/profile.js';
+import { createRoomSession } from './net/room.js';
 
 const SPEED_STORAGE_KEY = 'treadmill-run.speedKmh';
 const CADENCE_STORAGE_KEY = 'treadmill-run.targetSpm';
@@ -35,8 +39,10 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
 const runner = createRunner(scene);
-// 내 배번표: 입장 화면(A3)에서 닉네임·번호를 정하기 전까지는 저장값 또는 기본값
-runner.setBib({ nickname: localStorage.getItem('treadmill-run.nickname') || '나', number: localStorage.getItem('treadmill-run.bib') });
+// 내 배번표: 같이 달리기에서 닉네임·번호를 정하기 전에는 "나"
+const profiles = createProfileStore();
+const showMyBib = (p) => runner.setBib(p ? { nickname: p.nickname, number: p.bib } : { nickname: '나' });
+showMyBib(profiles.get());
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side');
 const remoteRunners = createRemoteRunners(scene);
 const friends = createFriends();
@@ -85,12 +91,31 @@ const controls = createControls({
   run,
   toast,
   onStart: () => {
+    if (!runStartedAtMs) runStartedAtMs = Date.now();
     footsteps.unlock();
     wakeLock.keepOn();
   },
   onEnd: () => finishRun(),
 });
 const finishScreen = createFinishScreen();
+
+// ── 같이 달리기 (지금은 같은 브라우저 탭끼리 통하는 가짜 연결. Supabase는 A4)
+let runStartedAtMs = 0; // 출발한 시각 (기기끼리 비교용, 디버그)
+const transport = createFakeTransport();
+const room = createRoomSession({
+  transport,
+  friends,
+  getMyState: () => ({ distanceM: run.distanceM, speedKmh: run.running ? speed.getSpeedKmh() : 0, phase: run.phase }),
+  onGo: () => {
+    run.start();
+    footsteps.unlock();
+    wakeLock.keepOn();
+    controls.refresh();
+    runStartedAtMs = Date.now();
+  },
+});
+const lobby = createLobby({ profiles, session: room, onProfile: showMyBib, onUserGesture: () => footsteps.unlock() });
+window.addEventListener('pagehide', () => { if (room.joined) room.leave(); });
 /** 완주했거나 끝냈을 때: 기록 화면 + 화면 꺼짐 방지 해제 */
 let burnedKcal = 0; // 소모 칼로리(몸무게를 넣었을 때만 쌓임)
 function finishRun() {
@@ -149,6 +174,7 @@ renderer.setAnimationLoop((nowMs) => {
   // 실제로 기록된 시간만큼만(완주 순간 잘린 시간 반영) 칼로리를 더함
   burnedKcal += (kcalPerMin(speedKmh, settings.get().weightKg) * (run.elapsedSec - elapsedBefore)) / 60;
   if (event === 'finished') finishRun();
+  const countdownSec = room.update(); // 같이 출발 시각 확인·내 상태 보내기 (가로 화면이어도 계속)
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
@@ -170,6 +196,7 @@ renderer.setAnimationLoop((nowMs) => {
   });
   remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh });
+  lobby.update(run.phase, countdownSec);
   cadencePanel.update(run.phase);
   settingsScreen.update(run.phase);
   debugPanel.update(settings.get().showDebug, nowMs, readDebugValues);
@@ -189,6 +216,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
+      roomCode: room.code, roomMembers: room.members.length, runStartedAtMs,
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

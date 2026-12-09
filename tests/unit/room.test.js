@@ -1,0 +1,107 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { createFakeTransport } from '../../src/net/fake-transport.js';
+import { createRoomSession, colorForId } from '../../src/net/room.js';
+import { createFriends } from '../../src/sim/friends.js';
+
+// 탭끼리 메시지는 비동기라, 다른 테스트와 함께 돌아 느려져도 넉넉히 기다린다
+const tick = () => new Promise((r) => setTimeout(r, 120));
+const open = [];
+afterEach(async () => { await Promise.all(open.splice(0).map((s) => s.leave())); });
+
+/** 기기 하나: 가짜 연결 + 달리기 상태 흉내 + 방 */
+function device(id, clock) {
+  const me = { distanceM: 0, speedKmh: 8, phase: 'ready' };
+  const friends = createFriends();
+  const sent = [];
+  const transport = createFakeTransport({ selfId: id });
+  const origSend = transport.send.bind(transport);
+  transport.send = (event, payload) => { sent.push([event, payload]); origSend(event, payload); };
+  let wentAt = null;
+  const session = createRoomSession({
+    transport, friends,
+    getMyState: () => me,
+    onGo: () => { me.phase = 'running'; wentAt = clock.wall; },
+    wallNow: () => clock.wall,
+    perfNowSec: () => clock.perf,
+  });
+  open.push(session);
+  return { me, friends, session, sent, get wentAt() { return wentAt; } };
+}
+
+describe('방', () => {
+  it('같은 코드로 들어가면 서로 보이고, 방장만 출발할 수 있다', async () => {
+    const clock = { wall: 1000, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    expect(a.session.members.map((m) => m.nickname)).toEqual(['가', '나']);
+    expect(b.session.members.find((m) => m.id === 'a')?.host).toBe(true);
+    expect(a.session.canStart).toBe(true);
+    expect(b.session.canStart).toBe(false);
+  });
+
+  it('방장이 출발하면 모두 같은 시각(5초 뒤)에 출발한다', async () => {
+    const clock = { wall: 1000, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    a.session.requestStart();
+    await tick();
+    expect(a.session.update()).toBeCloseTo(5, 5);
+    expect(b.session.update()).toBeCloseTo(5, 5);
+    clock.wall = 5999;
+    a.session.update(); b.session.update();
+    expect(a.me.phase).toBe('ready');
+    clock.wall = 6000;
+    a.session.update(); b.session.update();
+    expect(a.wentAt).toBe(6000);
+    expect(b.wentAt).toBe(6000);
+  });
+
+  it('달리는 중엔 1초마다, 상태가 바뀌면 바로 보낸다 (안 달릴 땐 안 보냄)', async () => {
+    const clock = { wall: 0, perf: 0 };
+    const a = device('a', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    a.session.update(); // 처음 상태
+    a.sent.length = 0;
+    for (clock.perf = 0; clock.perf < 3; clock.perf += 0.1) a.session.update();
+    expect(a.sent.filter(([e]) => e === 'state')).toHaveLength(0); // 대기 중
+    a.me.phase = 'running';
+    for (clock.perf = 3; clock.perf < 6.05; clock.perf += 0.1) a.session.update();
+    expect(a.sent.filter(([e]) => e === 'state').length).toBeGreaterThanOrEqual(3);
+    expect(a.sent.filter(([e]) => e === 'state').length).toBeLessThanOrEqual(4);
+  });
+
+  it('친구 상태를 받으면 친구 목록에 위치가 생긴다', async () => {
+    const clock = { wall: 0, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    b.me.distanceM = 42; b.me.phase = 'running';
+    b.session.update();
+    await tick();
+    const views = a.friends.update(0);
+    expect(views).toHaveLength(1);
+    expect(views[0].nickname).toBe('나');
+    expect(views[0].bib).toBe('2');
+    expect(views[0].distanceM).toBeCloseTo(42, 1);
+  });
+
+  it('방장이 나가면 남은 사람이 출발할 수 있다', async () => {
+    const clock = { wall: 0, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    await a.session.leave();
+    await tick();
+    expect(b.session.canStart).toBe(true);
+  });
+
+  it('같은 id는 어느 기기에서나 같은 색', () => {
+    expect(colorForId('abc')).toBe(colorForId('abc'));
+  });
+});

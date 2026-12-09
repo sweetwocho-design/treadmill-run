@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createFakeTransport } from '../../src/net/fake-transport.js';
 import { makeRoomCode, normalizeRoomCode, ROOM_CODE_CHARS } from '../../src/net/transport.js';
 
-const tick = () => new Promise((r) => setTimeout(r, 30));
+// 탭끼리 메시지는 비동기라, 다른 테스트와 함께 돌아 느려져도 넉넉히 기다린다
+const tick = () => new Promise((r) => setTimeout(r, 120));
 const open = [];
 function make(id, extra = {}) {
   const t = createFakeTransport({ selfId: id, ...extra });

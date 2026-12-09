@@ -153,3 +153,8 @@ export const BIB = {
   ink: '#1d2433',
   staleInk: '#9aa3b2', // 연결 끊긴 친구
 };
+export const ROOM = {
+  countdownSec: 5, // 방장이 출발을 누르면 이만큼 뒤에 모두 같이 출발
+  nicknameMax: 8, // 닉네임 글자 수 (배번표에 크게 들어가게)
+  bibMaxDigits: 4, // 배번표 번호 자리수. 비우면 자동으로 1~9999
+};
