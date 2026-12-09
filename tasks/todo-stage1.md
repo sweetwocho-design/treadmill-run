@@ -31,7 +31,7 @@
 
 ## 계정이 필요한 것 (Supabase)
 
-- [ ] **A4. Supabase 연결** (M)
+- [x] **A4. Supabase 연결** (M)
   - 내용: `@supabase/supabase-js` 설치, 익명 로그인, `SupabaseTransport`(Presence = 입장 목록, Broadcast = 1초 위치), 끊기면 재접속, 키는 `.env.local` + GitHub Actions 변수.
   - 합격: JS gzip 250KB 이하 / **폰 + PC 크롬으로 같은 방에서 같이 출발해 서로 보임(사용자 확인)**
   - 파일: `src/net/supabase-transport.js`, `src/net/supabase-client.js`, `.github/workflows/deploy.yml`, `.env.example`
