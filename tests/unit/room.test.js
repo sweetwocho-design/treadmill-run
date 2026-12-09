@@ -18,15 +18,17 @@ function device(id, clock, skewMs = 0) {
   transport.send = (event, payload) => { sent.push([event, payload]); origSend(event, payload); };
   let wentAt = null;
   let late = null;
+  const cheers = [];
   const session = createRoomSession({
     transport, friends,
     getMyState: () => me,
     onGo: (lateSec) => { me.phase = 'running'; wentAt = clock.wall; late = lateSec; }, // wentAt = 실제(공통) 시각
+    onCheer: (m, kind) => cheers.push(`${m.nickname}:${kind}`),
     wallNow: () => clock.wall + skewMs,
     perfNowSec: () => clock.perf,
   });
   open.push(session);
-  return { me, friends, session, sent, get wentAt() { return wentAt; }, get late() { return late; } };
+  return { me, friends, session, sent, get wentAt() { return wentAt; }, get late() { return late; }, cheers };
 }
 
 describe('방', () => {
@@ -134,6 +136,25 @@ describe('방', () => {
     await a.session.leave();
     await tick();
     expect(b.session.canStart).toBe(true);
+  });
+
+  it('응원: 상대에게만 가고, 2초 안에 여러 번 눌러도 1번만', async () => {
+    const clock = { wall: 0, perf: 10 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    expect(a.session.sendCheer('heart')).toBe(true);
+    expect(a.session.sendCheer('fire')).toBe(false);
+    clock.perf = 11.9;
+    expect(a.session.sendCheer()).toBe(false);
+    await tick();
+    expect(b.cheers).toEqual(['가:heart']);
+    expect(a.cheers).toEqual([]);
+    clock.perf = 12.1;
+    expect(a.session.sendCheer('없는종류')).toBe(true); // 모르는 종류는 박수로
+    await tick();
+    expect(b.cheers).toEqual(['가:heart', '가:clap']);
   });
 
   it('같은 id는 어느 기기에서나 같은 색', () => {

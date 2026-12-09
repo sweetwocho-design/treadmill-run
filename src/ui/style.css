@@ -411,3 +411,36 @@ html, body {
 .countdown[hidden] { display: none; }
 /* 방에 있을 땐 혼자 시작 버튼 대신 대기실의 출발 버튼으로 */
 body.in-room #btn-start[data-phase='ready'] { visibility: hidden; }
+
+/* 응원 */
+.chip.cheer { min-width: 120px; background: rgba(255, 138, 61, 0.9); }
+.chip.cheer[data-cooling='true'] { background: var(--panel); color: var(--muted); }
+.cheer-picker {
+  position: fixed; left: 10px; right: 10px; top: calc(var(--safe-top) + 252px); z-index: 4;
+  display: flex; gap: 6px; padding: 6px; border-radius: 22px; background: rgba(16, 24, 40, 0.82);
+  animation: cheer-in 0.15s ease-out;
+}
+.cheer-picker[hidden] { display: none; }
+.cheer-picker button {
+  flex: 1; min-width: 0; height: 58px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.12);
+  font-size: 32px; line-height: 1; cursor: pointer; touch-action: manipulation;
+}
+.cheer-picker button:active { background: rgba(255, 255, 255, 0.3); }
+/* 받은 응원: 진행을 가리지 않게 오른쪽 아래쪽에서 작게, 위로 떠오르며 흐려짐 */
+.cheer-floats {
+  position: fixed; right: 12px; bottom: calc(var(--safe-bottom, 0px) + 150px); z-index: 4; pointer-events: none;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+}
+.cheer-float {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
+  background: rgba(16, 24, 40, 0.6); color: #fff; font-size: 18px; font-weight: 800; white-space: nowrap;
+  animation: cheer-rise 2.5s ease-out forwards;
+}
+.cheer-float .emoji { font-size: 30px; line-height: 1; }
+@keyframes cheer-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes cheer-rise {
+  0% { opacity: 0; transform: translateY(16px) scale(0.85); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  75% { opacity: 1; transform: translateY(-36px); }
+  100% { opacity: 0; transform: translateY(-56px); }
+}

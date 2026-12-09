@@ -113,6 +113,10 @@ const room = createRoomSession({
   transport,
   friends,
   getMyState: () => ({ distanceM: run.distanceM, speedKmh: ramp.kmh, phase: run.phase }),
+  onCheer: (from, kind) => {
+    lobby.showCheer(from, kind);
+    footsteps.cheer(kind);
+  },
   onGo: (lateSec) => {
     run.start();
     // 뒤에 깔린 탭·꺼진 화면은 그리기가 멈춰 출발을 늦게 안다 → 놓친 시간만큼(가속 포함) 이미 달린 것으로 (최대 30분)
@@ -231,7 +235,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

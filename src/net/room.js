@@ -1,6 +1,6 @@
 // 방 진행: 들어가기·나가기, 누가 있는지, 방장 출발 → 모두 같은 시각에 출발, 달리는 동안 1초마다 내 상태 보내기.
 // 화면(DOM)은 모른다 → 단위 테스트 가능. 통신은 Transport(가짜 또는 Supabase).
-import { CLOCK_SYNC, FRIENDS, NET, ROOM } from '../config.js';
+import { CHEER, CLOCK_SYNC, FRIENDS, NET, ROOM } from '../config.js';
 
 /** @typedef {import('./transport.js').Member} Member */
 /** @typedef {import('../sim/remote-runner.js').RemoteState} RemoteState */
@@ -18,12 +18,18 @@ export function colorForId(id) {
  *   friends: ReturnType<import('../sim/friends.js').createFriends>,
  *   getMyState: () => { distanceM: number, speedKmh: number, phase: RemoteState['phase'] },
  *   onGo: (lateSec: number) => void,
+ *   onCheer?: (from: Member, kind: string) => void,
  *   wallNow?: () => number,
  *   perfNowSec?: () => number,
  * }} deps wallNow: 기기끼리 맞추는 시계(ms, 출발 시각용). perfNowSec: 친구 움직임 계산용 시계(초)
  *   onGo(lateSec): 출발. 화면이 꺼져 있다 돌아와 늦게 알게 되면 lateSec만큼 이미 달린 것으로 친다(트레드밀은 카운트다운에 맞춰 돌았으므로)
  */
-export function createRoomSession({ transport, friends, getMyState, onGo, wallNow = () => Date.now(), perfNowSec = () => performance.now() / 1000 }) {
+/** 모르는 응원 종류는 기본(박수)으로 */
+export function cheerKind(kind) {
+  return CHEER.kinds.some((k) => k.id === kind) ? kind : CHEER.kinds[0].id;
+}
+
+export function createRoomSession({ transport, friends, getMyState, onGo, onCheer, wallNow = () => Date.now(), perfNowSec = () => performance.now() / 1000 }) {
   /** @type {Member[]} */
   let members = [];
   let code = '';
@@ -34,6 +40,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
   let seq = 0;
   let nextSendSec = 0;
   let lastPhase = '';
+  let lastCheerSec = -Infinity;
   const listeners = new Set();
   const unsubs = [];
   /**
@@ -94,6 +101,10 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
         }));
         unsubs.push(transport.on('state', (p, from) => friends.receive(from, p, perfNowSec())));
         unsubs.push(transport.on('start', (p, from) => { if (Number.isFinite(p?.startAt)) scheduleStart(toLocal(from, p.startAt)); }));
+        unsubs.push(transport.on('cheer', (p, from) => {
+          const m = members.find((x) => x.id === from);
+          if (m) onCheer?.(m, cheerKind(p?.kind));
+        }));
         // 시계 맞추기: ping을 받으면 내 시각을 붙여 돌려주고, pong을 받으면 차이를 계산
         unsubs.push(transport.on('ping', (p, from) => {
           if (p?.to === transport.selfId) transport.send('pong', { to: from, t0: p.t0, t1: wallNow() });
@@ -135,6 +146,18 @@ export function createRoomSession({ transport, friends, getMyState, onGo, wallNo
       code = '';
       emit();
     },
+
+    /** 응원 보내기. 연타는 cooldownSec에 한 번만. @param {string} [kind] CHEER.kinds의 id @returns {boolean} 보냈으면 true */
+    sendCheer(kind) {
+      if (!joined) return false;
+      const now = perfNowSec();
+      if (now - lastCheerSec < CHEER.cooldownSec) return false;
+      lastCheerSec = now;
+      transport.send('cheer', { kind: cheerKind(kind) });
+      return true;
+    },
+    /** 다시 응원할 수 있을 때까지 남은 초 (버튼 표시용) */
+    cheerCooldownSec() { return Math.max(0, CHEER.cooldownSec - (perfNowSec() - lastCheerSec)); },
 
     /** 방장이 출발: 지금부터 countdownSec 뒤 */
     requestStart() {

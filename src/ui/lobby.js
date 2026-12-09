@@ -1,5 +1,5 @@
 // 같이 달리기 화면: 닉네임·배번표 번호 → 방 만들기 / 코드로 들어가기 → 대기실(코드·멤버·출발) → 카운트다운.
-import { BIB } from '../config.js';
+import { BIB, CHEER } from '../config.js';
 import { normalizeRoomCode, makeRoomCode } from '../net/transport.js';
 import { normalizeBib, normalizeNickname } from '../net/profile.js';
 import { drawBib } from '../scene/bib.js';
@@ -37,6 +37,24 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   const countdownNum = $('countdown-num');
   const countdownHint = $('countdown-hint');
   const roomSpeed = $('room-speed');
+  const cheerButton = /** @type {HTMLButtonElement} */ ($('btn-cheer'));
+  const cheerPicker = $('cheer-picker');
+  const cheerFloats = $('cheer-floats');
+  let pickerCloseAtMs = 0;
+  let lastSentEmoji = CHEER.kinds[0].emoji;
+  cheerPicker.replaceChildren(...CHEER.kinds.map((k) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.kind = k.id;
+    b.textContent = k.emoji;
+    b.setAttribute('aria-label', k.label);
+    return b;
+  }));
+  function setPicker(open) {
+    cheerPicker.hidden = !open;
+    cheerButton.setAttribute('aria-expanded', String(open));
+    pickerCloseAtMs = open ? performance.now() + CHEER.pickerCloseSec * 1000 : 0;
+  }
   preview.width = BIB.texW;
   preview.height = BIB.texH;
 
@@ -93,6 +111,19 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   });
   startButton.addEventListener('click', () => { onUserGesture(); session.requestStart(); });
   $('btn-room-leave').addEventListener('click', () => session.leave());
+  // 응원: 버튼 → 고르는 칸(6가지) → 하나 누르면 보내고 닫힘
+  cheerButton.addEventListener('click', () => {
+    onUserGesture();
+    if (session.cheerCooldownSec() > 0) return;
+    setPicker(cheerPicker.hidden);
+  });
+  cheerPicker.addEventListener('click', (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button');
+    if (!b) return;
+    const kind = CHEER.kinds.find((k) => k.id === b.dataset.kind);
+    if (kind && session.sendCheer(kind.id)) lastSentEmoji = kind.emoji;
+    setPicker(false);
+  });
 
   function renderRoom() {
     $('room-code').textContent = session.code || '----';
@@ -117,6 +148,22 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   let goUntilMs = 0;
   return {
     get visible() { return overlay.visible; },
+    /** 응원을 받았을 때: 오른쪽에 "❤️ 달림이 1024"가 작게 떠올랐다 사라짐 */
+    showCheer(from, kindId) {
+      const kind = CHEER.kinds.find((k) => k.id === kindId) ?? CHEER.kinds[0];
+      const item = document.createElement('div');
+      item.className = 'cheer-float';
+      item.dataset.kind = kind.id;
+      const emoji = document.createElement('span');
+      emoji.className = 'emoji';
+      emoji.textContent = kind.emoji;
+      const name = document.createElement('span');
+      name.textContent = from.bib ? `${from.nickname} ${from.bib}` : from.nickname;
+      item.append(emoji, name);
+      cheerFloats.append(item);
+      while (cheerFloats.children.length > CHEER.maxFloats) cheerFloats.firstElementChild?.remove();
+      setTimeout(() => item.remove(), CHEER.showSec * 1000);
+    },
     /**
      * 매 프레임. @param {import('../sim/run-state.js').RunPhase} phase
      * @param {number | null} remainingSec 출발까지 남은 초 (session.update 결과)
@@ -142,6 +189,19 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
       const hint = text !== '' && text !== '출발!';
       if (countdownHint.hidden === hint) countdownHint.hidden = !hint;
       if (countdown.hidden === !!text) countdown.hidden = !text;
+
+      // 응원 버튼: 같이 달리는 중에만 (일시정지 땐 그 자리에 설정 버튼), 보낸 직후엔 잠깐 쉬는 모양
+      const showCheer = session.joined && phase === 'running';
+      if (cheerButton.hidden === showCheer) cheerButton.hidden = !showCheer;
+      if (!showCheer && !cheerPicker.hidden) setPicker(false);
+      if (!cheerPicker.hidden && performance.now() > pickerCloseAtMs) setPicker(false); // 안 고르면 저절로 닫힘
+      if (showCheer) {
+        const cooling = session.cheerCooldownSec() > 0;
+        if ((cheerButton.dataset.cooling === 'true') !== cooling) {
+          cheerButton.dataset.cooling = String(cooling);
+          cheerButton.textContent = cooling ? `${lastSentEmoji} 보냈어요` : '👏 응원';
+        }
+      }
     },
   };
 }
