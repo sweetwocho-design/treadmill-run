@@ -4,7 +4,9 @@ import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
 import { createRunner } from './scene/runner.js';
-import { createRemoteRunners } from './scene/remote-runners.js';
+import { createRemoteRunners, HEAD_Y } from './scene/remote-runners.js';
+import { createPassDetector } from './sim/pass-detector.js';
+import { createPassBubbles } from './ui/pass-bubbles.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { kcalPerMin } from './sim/calories.js';
@@ -48,11 +50,17 @@ const showMyBib = (p) => runner.setBib(p ? { nickname: p.nickname, number: p.bib
 showMyBib(profiles.get());
 const cameraRig = createCameraRig(camera, debug && params.get('cam') === 'side');
 const remoteRunners = createRemoteRunners(scene);
+const passDetector = createPassDetector();
+const passBubbles = createPassBubbles(/** @type {HTMLElement} */ (document.getElementById('pass-bubbles')));
+let passCount = 0;
+let lastPassKind = '';
 const friends = createFriends();
 // 디버그: ?friends=N 가짜 친구 (같이 달리기 화면 확인·테스트용)
 const debugFriendFeed = debug && params.has('friends')
   ? createDebugFriendFeed(friends, Math.min(8, Number(params.get('friends')) || 0), FRIENDS.colors,
-    params.has('friendAt') ? Number(params.get('friendAt')) : undefined)
+    params.has('friendAt') ? Number(params.get('friendAt')) : undefined,
+    params.has('friendSpeed') ? Number(params.get('friendSpeed')) : undefined,
+    params.has('friendKmh') ? Number(params.get('friendKmh')) : undefined)
   : null;
 if (debugFriendFeed && params.has('friendX')) remoteRunners.setLaneOverride('debug-0', Number(params.get('friendX')));
 
@@ -219,7 +227,22 @@ renderer.setAnimationLoop((nowMs) => {
     dtSec: animDtSec,
     userHeightM: heightM(),
   });
-  remoteRunners.update(friends.update(nowSec), distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
+  const friendViews = friends.update(nowSec);
+  remoteRunners.update(friendViews, distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
+  // 지나칠 때 자동 응원: 앞지른 사람은 파이팅, 추월당한 사람은 박수 (각자 계산, 서버 메시지 없음)
+  for (const e of passDetector.update(friendViews, distanceM, nowSec, run.running)) {
+    const iPassed = e.kind === 'iPassed';
+    runner.gesture(iPassed ? 'fight' : 'clap');
+    remoteRunners.gesture(e.id, iPassed ? 'clap' : 'fight');
+    passBubbles.show('me', iPassed ? '💪 파이팅!' : '👏');
+    passBubbles.show(e.id, iPassed ? '👏' : '💪 파이팅!');
+    footsteps.cheer('clap');
+    passCount++;
+    lastPassKind = e.kind;
+  }
+  passBubbles.update(camera, (key) => (key === 'me'
+    ? (runner.group.visible ? { x: RUNNER_LANE_X, y: HEAD_Y, z: -distanceM } : null)
+    : remoteRunners.headOf(key)));
   hud.update({ distanceM, elapsedSec: run.elapsedSec, speedKmh: setKmh });
   lobby.update(run.phase, countdownSec, setKmh);
   cadencePanel.update(run.phase);
@@ -241,7 +264,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

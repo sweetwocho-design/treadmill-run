@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ELBOW_BEND_DEG, RUNNER } from '../config.js';
+import { ELBOW_BEND_DEG, RUNNER, PASS } from '../config.js';
 import { bodyMotion } from '../sim/motion.js';
 import { createBibGeometry, createSingleBib } from './bib.js';
 
@@ -70,6 +70,35 @@ export function buildRunnerRig(make) {
 }
 
 /**
+ * 손동작(지나칠 때 응원)을 달리기 팔 동작 위에 덮어씌운다.
+ * fight = 오른팔을 위로 번쩍 들고 두 번 흔듦, clap = 두 팔을 머리 위로 올려 손뼉 세 번 (뒤에서 보는 시점에서도 보이게).
+ * @param {ReturnType<typeof buildRunnerRig>} rig @param {{ kind: 'fight' | 'clap', t: number } | null} g t: 0→1 진행
+ */
+function applyGesture(rig, g) {
+  if (!g) return;
+  // 처음 0.2 동안 올리고, 마지막 0.25 동안 내림
+  const w = Math.min(1, g.t / 0.2, (1 - g.t) / 0.25);
+  const lerp = (a, b) => a + (b - a) * w;
+  const L = rig.leftArm;
+  const R = rig.rightArm;
+  if (g.kind === 'fight') {
+    const pump = Math.sin(g.t * Math.PI * 4) * 0.22;
+    R.shoulder.rotation.x = lerp(R.shoulder.rotation.x, 2.75 + pump);
+    R.shoulder.rotation.z = lerp(0, 0.2);
+    R.elbow.rotation.x = lerp(R.elbow.rotation.x, 1.2);
+  } else {
+    const meet = 0.5 - 0.5 * Math.cos(2 * Math.PI * 3 * g.t); // 1일 때 손이 만남
+    const inward = 0.62 * (0.45 + 0.55 * meet);
+    L.shoulder.rotation.x = lerp(L.shoulder.rotation.x, 2.95);
+    R.shoulder.rotation.x = lerp(R.shoulder.rotation.x, 2.95);
+    L.shoulder.rotation.z = lerp(0, inward);
+    R.shoulder.rotation.z = lerp(0, -inward);
+    L.elbow.rotation.x = lerp(L.elbow.rotation.x, 0.1);
+    R.elbow.rotation.x = lerp(R.elbow.rotation.x, 0.1);
+  }
+}
+
+/**
  * 걸음 모델 값으로 뼈대 자세를 잡는다. 러너마다 하나씩(멈춤 섞기 상태를 가짐).
  * 걸음 모델(gait)의 발 위치를 그대로 그려서 디딘 발이 땅에 고정된다. 앞쪽 = -z.
  */
@@ -80,8 +109,9 @@ export function createRunnerPose() {
    * @param {ReturnType<typeof buildRunnerRig>} rig
    * @param {ReturnType<import('../sim/gait.js').createGait>} gait
    * @param {number} x 차선 위치 @param {number} distanceM 몸 위치 @param {number} dtSec
+   * @param {{ kind: 'fight' | 'clap', t: number } | null} [gesture] 지나칠 때 손동작
    */
-  return function pose(rig, gait, x, distanceM, dtSec) {
+  return function pose(rig, gait, x, distanceM, dtSec, gesture = null) {
     const s = gait.state;
     const moving = s.speedKmh > 0 ? 1 : 0;
     const k = Math.min(1, dtSec / RUNNER.stopBlendSec);
@@ -108,6 +138,9 @@ export function createRunnerPose() {
     const bend = mix(s.weights, ELBOW_BEND_DEG) * DEG * moveBlend;
     rig.leftArm.elbow.rotation.x = bend;
     rig.rightArm.elbow.rotation.x = bend;
+    rig.leftArm.shoulder.rotation.z = 0;
+    rig.rightArm.shoulder.rotation.z = 0;
+    applyGesture(rig, gesture);
   };
 }
 
@@ -130,6 +163,8 @@ export function createRunner(scene) {
   });
   scene.add(rig.group);
   const pose = createRunnerPose();
+  /** @type {{ kind: 'fight' | 'clap', t: number } | null} */
+  let gesture = null;
 
   return {
     group: rig.group,
@@ -139,6 +174,12 @@ export function createRunner(scene) {
     /** 내 배번표 글자 @param {{ nickname: string, number?: string | number | null }} b */
     setBib(b) { bib.set(b); },
     /** @param {ReturnType<import('../sim/gait.js').createGait>} gait @param {number} x @param {number} distanceM @param {number} dtSec */
-    update(gait, x, distanceM, dtSec) { pose(rig, gait, x, distanceM, dtSec); },
+    update(gait, x, distanceM, dtSec) {
+      if (gesture) { gesture.t += dtSec / PASS.gestureSec; if (gesture.t >= 1) gesture = null; }
+      pose(rig, gait, x, distanceM, dtSec, gesture);
+    },
+    /** 지나칠 때 손동작 시작 @param {'fight' | 'clap'} kind */
+    gesture(kind) { gesture = { kind, t: 0 }; },
+    get gestureKind() { return gesture?.kind ?? null; },
   };
 }

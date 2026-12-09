@@ -42,10 +42,11 @@ export function createFriends() {
  * i번째 친구: 출발 위치 offsets[i] m, 속도 = 내 속도 + speedDelta[i]
  * firstAtM: 첫 친구를 내 기준 이 거리(m, 음수 = 뒤)에 같은 속도로 고정 (?friendAt=, 겹침 확인용)
  */
-export function createDebugFriendFeed(friends, n, colors, firstAtM) {
+export function createDebugFriendFeed(friends, n, colors, firstAtM, firstSpeedDelta, firstKmh) {
   const offsets = [4, -3, 9, 1.5, 14, -6, 20, 30];
   const speedDelta = [0, 0.5, -0.5, 1, -1, 0.3, 0, 0];
   if (firstAtM !== undefined && Number.isFinite(firstAtM)) { offsets[0] = firstAtM; speedDelta[0] = 0; }
+  if (firstSpeedDelta !== undefined && Number.isFinite(firstSpeedDelta)) speedDelta[0] = firstSpeedDelta; // ?friendSpeed= (지나치기 확인용)
   const members = [];
   const names = ['달림이', '새벽러너', '거북이', '런린이', '토끼발', '바람', '하늘', '초코'];
   const bibs = [1024, null, 7, 2026, null, 42, 815, 3];
@@ -62,7 +63,8 @@ export function createDebugFriendFeed(friends, n, colors, firstAtM) {
       nextSendSec = nowSec + 1;
       seq++;
       members.forEach((m, i) => {
-        const kmh = Math.max(0, mySpeedKmh + speedDelta[i % speedDelta.length]);
+        // ?friendKmh= 첫 친구는 내 속도와 상관없이 이 속도 (지나치기 확인용)
+        const kmh = i === 0 && Number.isFinite(firstKmh) ? firstKmh : Math.max(0, mySpeedKmh + speedDelta[i % speedDelta.length]);
         friends.receive(m.id, { seq, distanceM: offsets[i % offsets.length] + (kmh / 3.6) * elapsed, speedKmh: kmh, phase: running ? 'running' : 'ready' }, nowSec);
       });
     },

@@ -2,7 +2,7 @@
 // → 친구가 몇 명이든 draw call은 6개. 누구인지는 등에 붙은 배번표(닉네임+번호)로 알아본다(ideas §12).
 // 내 캐릭터를 가리는 친구(내 뒤 바로, 카메라와 나 사이)는 반투명 몸통 하나로만 그린다(+1 draw call, 있을 때만).
 import * as THREE from 'three';
-import { BIB, FRIENDS, RUNNER } from '../config.js';
+import { BIB, FRIENDS, PASS, RUNNER } from '../config.js';
 import { createGait } from '../sim/gait.js';
 import { createBibAtlas } from './bib.js';
 import { buildRunnerRig, createRunnerGeometries, createRunnerPose } from './runner.js';
@@ -12,6 +12,9 @@ import { buildRunnerRig, createRunnerGeometries, createRunnerPose } from './runn
  * @typedef {{ id: string, nickname: string, bib?: string | number | null, color: number,
  *             distanceM: number, speedKmh: number, stale?: boolean }} FriendView
  */
+
+/** 말풍선을 띄울 높이 (머리 조금 위) */
+export const HEAD_Y = RUNNER.hipHeightM + RUNNER.bodyMidM + RUNNER.bodyRadiusM * 2 + 0.25;
 
 /** @param {THREE.Scene} scene */
 export function createRemoteRunners(scene) {
@@ -67,7 +70,8 @@ export function createRemoteRunners(scene) {
     return out;
   }
 
-  /** @type {Map<string, { gait: ReturnType<typeof createGait>, pose: ReturnType<typeof createRunnerPose>, slot: number }>} */
+  /** @type {Map<string, { gait: ReturnType<typeof createGait>, pose: ReturnType<typeof createRunnerPose>, slot: number,
+   *   gesture: { kind: 'fight' | 'clap', t: number } | null, head: { x: number, y: number, z: number } | null }>} */
   const people = new Map();
   const usedSlots = new Set();
   /** @type {Map<string, number>} 디버그: 친구 x 위치 강제 (?friendX=, 겹침 확인용) */
@@ -80,7 +84,7 @@ export function createRemoteRunners(scene) {
       let slot = 0;
       while (usedSlots.has(slot)) slot++;
       usedSlots.add(slot);
-      p = { gait: createGait(FRIENDS.heightM), pose: createRunnerPose(), slot };
+      p = { gait: createGait(FRIENDS.heightM), pose: createRunnerPose(), slot, gesture: null, head: null };
       people.set(f.id, p);
     }
     return p;
@@ -107,6 +111,11 @@ export function createRemoteRunners(scene) {
     probe,
     /** 친구 x 위치 (테스트용) */
     laneOf(id) { const p = people.get(id); return p ? laneX(id, p.slot) : null; },
+    /** 지나칠 때 손동작 시작 @param {string} id @param {'fight' | 'clap'} kind */
+    gesture(id, kind) { const p = people.get(id); if (p) p.gesture = { kind, t: 0 }; },
+    gestureOf(id) { return people.get(id)?.gesture?.kind ?? null; },
+    /** 말풍선 자리: 화면에 그린 친구의 머리 위 (안 보이면 null) */
+    headOf(id) { return people.get(id)?.head ?? null; },
     /** 디버그 전용: 친구 x 위치 강제 */
     setLaneOverride(id, x) { laneOverride.set(id, x); },
     /**
@@ -130,10 +139,13 @@ export function createRemoteRunners(scene) {
       for (const f of friends) {
         const p = personFor(f);
         p.gait.update(f.speedKmh, dtSec); // 안 보여도 걸음 박자는 계속 (다시 보일 때 끊기지 않게)
+        if (p.gesture) { p.gesture.t += dtSec / PASS.gestureSec; if (p.gesture.t >= 1) p.gesture = null; }
+        p.head = null;
         if (!shown.includes(f)) continue;
 
         const x = laneX(f.id, p.slot);
-        p.pose(rig, p.gait, x, f.distanceM, dtSec);
+        p.head = { x, y: HEAD_Y, z: -f.distanceM };
+        p.pose(rig, p.gait, x, f.distanceM, dtSec, p.gesture);
         rig.group.updateMatrixWorld(true);
 
         // 나를 가리거나 카메라에 붙어 있으면 반투명 몸통만

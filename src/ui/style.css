@@ -477,3 +477,18 @@ body.speed-pad-open .chip, body.speed-pad-open .cheer-picker { visibility: hidde
 }
 .speed-pad-keys button[aria-pressed='true'] { background: var(--accent, #ff8a3d); }
 .speed-pad-keys button:active { background: rgba(255, 255, 255, 0.35); }
+
+/* 지나칠 때 머리 위 말풍선: 작게 떴다가 살짝 올라가며 사라짐 */
+.pass-bubbles { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.pass-bubble {
+  position: absolute; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92); color: #1d2433; font-size: 20px; font-weight: 900; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); animation: pass-bubble var(--dur, 1.6s) ease-out forwards;
+}
+.pass-bubble[hidden] { display: none; }
+@keyframes pass-bubble {
+  0% { opacity: 0; margin-top: 8px; }
+  12% { opacity: 1; margin-top: 0; }
+  75% { opacity: 1; margin-top: -6px; }
+  100% { opacity: 0; margin-top: -14px; }
+}
