@@ -426,21 +426,24 @@ body.in-room #btn-start[data-phase='ready'] { visibility: hidden; }
   font-size: 32px; line-height: 1; cursor: pointer; touch-action: manipulation;
 }
 .cheer-picker button:active { background: rgba(255, 255, 255, 0.3); }
-/* 받은 응원: 진행을 가리지 않게 오른쪽 아래쪽에서 작게, 위로 떠오르며 흐려짐 */
+/* 받은 응원: 이모티콘만 오른쪽에서 좌우로 살랑이며 떠올라 사라짐 (진행을 가리지 않게) */
 .cheer-floats {
-  position: fixed; right: 12px; bottom: calc(var(--safe-bottom, 0px) + 150px); z-index: 4; pointer-events: none;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  position: fixed; right: 24px; bottom: calc(var(--safe-bottom, 0px) + 170px); width: 56px; height: 0;
+  z-index: 4; pointer-events: none;
 }
 .cheer-float {
-  display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
-  background: rgba(16, 24, 40, 0.6); color: #fff; font-size: 18px; font-weight: 800; white-space: nowrap;
-  animation: cheer-rise 2.5s ease-out forwards;
+  position: absolute; bottom: 0; left: var(--x, 0px);
+  animation: cheer-rise var(--dur, 3s) ease-out forwards;
 }
-.cheer-float .emoji { font-size: 30px; line-height: 1; }
+.cheer-float .emoji {
+  display: block; font-size: 36px; line-height: 1;
+  animation: cheer-sway 1.1s ease-in-out infinite alternate;
+}
 @keyframes cheer-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes cheer-rise {
-  0% { opacity: 0; transform: translateY(16px) scale(0.85); }
-  12% { opacity: 1; transform: translateY(0) scale(1); }
-  75% { opacity: 1; transform: translateY(-36px); }
-  100% { opacity: 0; transform: translateY(-56px); }
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  10% { opacity: 1; transform: translateY(-16px) scale(1); }
+  70% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-240px) scale(0.9); }
 }
+@keyframes cheer-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }

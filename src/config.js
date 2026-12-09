@@ -169,9 +169,9 @@ export const CLOCK_SYNC = {
 // 응원 버튼 (기획 8장): 누르면 같은 방 친구 화면에 표시 + 박수 소리
 export const CHEER = {
   cooldownSec: 2, // 연타 막기: 보낸 뒤 이 시간 동안은 다시 안 보냄
-  showSec: 2.5, // 받은 응원이 떠오르다 사라지는 시간
+  showSec: 3, // 받은 응원이 떠오르다 사라지는 시간
   pickerCloseSec: 4, // 고르는 칸을 열고 아무것도 안 누르면 닫힘
-  maxFloats: 3, // 한꺼번에 떠 있는 응원 수 (많이 와도 화면을 덮지 않게)
+  maxFloats: 5, // 한꺼번에 떠 있는 응원 수 (많이 와도 화면을 덮지 않게)
   // 실시간 방송 반응처럼 가볍게 고르는 응원. 첫 번째가 기본
   kinds: [
     { id: 'clap', emoji: '👏', label: '박수' },

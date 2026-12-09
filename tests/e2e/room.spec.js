@@ -67,7 +67,7 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   expect(ga.roomMembers).toBe(2);
   await a.screenshot({ path: 'tests/e2e/screenshots/a3-running.png' });
 
-  // 응원: 버튼 → 6가지 중 고르기 → B 화면 오른쪽에 작게 떠오름, 보낸 직후엔 잠깐 못 보냄
+  // 응원: 버튼 → 6가지 중 고르기 → B 화면 오른쪽에 이모티콘만 떠오름(누가 보냈는지는 안 보임), 보낸 직후엔 잠깐 못 보냄
   await expect(a.locator('#btn-cheer')).toBeVisible();
   await a.locator('#btn-cheer').click();
   await expect(a.locator('#cheer-picker button')).toHaveCount(6);
@@ -78,8 +78,8 @@ test('두 탭이 같은 방에 들어가 같이 출발하고 서로 보인다', 
   await a.locator('#btn-cheer').click(); // 쉬는 동안엔 칸이 안 열림
   await expect(a.locator('#cheer-picker')).toBeHidden();
   const float = b.locator('#cheer-floats .cheer-float');
-  await expect(float).toHaveText('❤️달림이 1024');
-  await b.waitForTimeout(400);
+  await expect(float).toHaveText('❤️');
+  await b.waitForTimeout(700);
   await b.screenshot({ path: 'tests/e2e/screenshots/a5-cheer.png' });
   expect(await b.evaluate(() => window.__game.cheers)).toBe(1);
   await expect(a.locator('#cheer-floats .cheer-float')).toHaveCount(0); // 보낸 사람에겐 안 뜸

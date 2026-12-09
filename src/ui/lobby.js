@@ -148,18 +148,23 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   let goUntilMs = 0;
   return {
     get visible() { return overlay.visible; },
-    /** 응원을 받았을 때: 오른쪽에 "❤️ 달림이 1024"가 작게 떠올랐다 사라짐 */
-    showCheer(from, kindId) {
+    /**
+     * 응원을 받았을 때: 오른쪽에서 이모티콘만 살랑살랑 떠올랐다 사라짐.
+     * 누가 보냈는지는 안 보여 줌 (꼭 답해야 할 것 같은 부담 없이 자연스럽게 주고받게)
+     */
+    showCheer(_from, kindId) {
       const kind = CHEER.kinds.find((k) => k.id === kindId) ?? CHEER.kinds[0];
       const item = document.createElement('div');
       item.className = 'cheer-float';
       item.dataset.kind = kind.id;
+      // 하나하나 조금씩 다른 자리·흔들림·속도로
+      item.style.setProperty('--x', `${Math.round(Math.random() * -36)}px`);
+      item.style.setProperty('--sway', `${(Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 10)}px`);
+      item.style.setProperty('--dur', `${(CHEER.showSec * (0.85 + Math.random() * 0.15)).toFixed(2)}s`);
       const emoji = document.createElement('span');
       emoji.className = 'emoji';
       emoji.textContent = kind.emoji;
-      const name = document.createElement('span');
-      name.textContent = from.bib ? `${from.nickname} ${from.bib}` : from.nickname;
-      item.append(emoji, name);
+      item.append(emoji);
       cheerFloats.append(item);
       while (cheerFloats.children.length > CHEER.maxFloats) cheerFloats.firstElementChild?.remove();
       setTimeout(() => item.remove(), CHEER.showSec * 1000);
