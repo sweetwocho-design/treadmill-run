@@ -9,6 +9,9 @@ import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
 import { createGroupProgress } from './ui/group-progress.js';
 import { toGroupViews } from './sim/group-mode.js';
+import { createHeartZoneTracker, maxHrFromAge } from './sim/heart-zones.js';
+import { createBleHeartSource, createFakeHeartSource } from './platform/heart-ble.js';
+import { createHeartPanel } from './ui/heart-panel.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { kcalPerMin } from './sim/calories.js';
@@ -85,6 +88,20 @@ cadenceTarget.onChange((spm) => {
   if (spm === null) localStorage.removeItem(CADENCE_STORAGE_KEY);
   else localStorage.setItem(CADENCE_STORAGE_KEY, String(spm));
 });
+
+// ── 워치 심박 (B2): 연결은 설정 안 버튼으로. 단계 화면 표시는 B3, 친구에게 보이기는 B4
+const heartZones = createHeartZoneTracker({ maxHr: maxHrFromAge() }); // 나이·성별 입력은 B3
+/** @type {ReturnType<typeof createHeartPanel>} */
+let heartPanel;
+const heartEvents = {
+  onBpm: (bpm) => heartZones.push(bpm, performance.now() / 1000),
+  onState: (s, name) => heartPanel?.setState(s, name),
+};
+const fakeHr = debug && params.has('hr') ? Number(params.get('hr')) : NaN;
+const heartSource = Number.isFinite(fakeHr) ? createFakeHeartSource(fakeHr, heartEvents) : createBleHeartSource(heartEvents);
+heartPanel = createHeartPanel(heartSource);
+heartPanel.setState(heartSource.state);
+let heartNextUiSec = 0;
 
 // ── 화면 UI
 const hud = createHud();
@@ -213,6 +230,8 @@ renderer.setAnimationLoop((nowMs) => {
   burnedKcal += (kcalPerMin(speedKmh, settings.get().weightKg) * (run.elapsedSec - elapsedBefore)) / 60;
   if (event === 'finished') finishRun();
   const countdownSec = room.update(); // 같이 출발 시각 확인·내 상태 보내기 (가로 화면이어도 계속)
+  heartZones.update(nowMs / 1000);
+  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartZones.avgBpm, heartSource.state, heartSource.deviceName); }
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
@@ -273,7 +292,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);
