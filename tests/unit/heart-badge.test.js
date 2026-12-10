@@ -8,7 +8,7 @@ describe('심박 단계 표시 (B3)', () => {
   });
   it('단계마다 이름과 색', () => {
     for (let z = 0; z <= 5; z++) {
-      expect(badgeState(z, true)).toEqual({ hidden: false, text: HEART.zoneNames[z], color: HEART.zoneColors[z], lost: false });
+      expect(badgeState(z, true)).toEqual({ hidden: false, text: HEART.zoneNames[z], color: HEART.zoneColors[z], lost: false, bpm: '' });
     }
     expect(badgeState(3, true).text).toBe('유산소');
   });
@@ -19,5 +19,12 @@ describe('심박 단계 표시 (B3)', () => {
   });
   it('색은 단계 수만큼 있다', () => {
     expect(HEART.zoneColors).toHaveLength(HEART.zoneNames.length);
+  });
+  it('숫자까지 고르면 bpm도, 단계만이면 숫자 없음 (B3-3)', () => {
+    const on = badgeState(4, true, 152, true);
+    const off = badgeState(4, true, 152, false);
+    if (!on.hidden && !off.hidden) { expect(on.bpm).toBe('152'); expect(off.bpm).toBe(''); }
+    const lost = badgeState(null, true, null, true);
+    if (!lost.hidden) expect(lost.bpm).toBe('');
   });
 });

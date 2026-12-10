@@ -111,3 +111,30 @@ test('설정에서 나이·성별을 넣으면 최대심박이 바뀌고, 직접
   await expect(page.locator('#maxhr-value')).toHaveText('173');
   expect(errors).toEqual([]);
 });
+
+// B3-3 화면 심박 표시: 단계만(기본) / 숫자까지
+test('설정에서 "숫자까지"를 고르면 위쪽 단계 옆에 bpm이 보인다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug=1&hr=150');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  await page.locator('#btn-settings').click();
+  await page.locator('#btn-heart').click();
+  await expect(page.locator('.seg[data-heart-show="zone"]')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#btn-settings-close').click();
+  await expect(page.locator('#heart-badge .zone-name')).toHaveText('무산소', { timeout: 5000 });
+  await expect(page.locator('#heart-badge .zone-bpm')).toBeHidden();
+  await page.locator('#btn-settings').click();
+  await page.locator('.seg[data-heart-show="bpm"]').scrollIntoViewIfNeeded();
+  await page.locator('.seg[data-heart-show="bpm"]').click();
+  await page.locator('#btn-settings-close').click();
+  await expect(page.locator('#heart-badge .zone-bpm')).toHaveText(/^1[45]\d$/, { timeout: 3000 });
+  await page.locator('#btn-start').click();
+  await page.waitForTimeout(1500);
+  const hud = await page.locator('#hud').boundingBox();
+  const badge = await page.locator('#heart-badge').boundingBox();
+  expect(badge.y).toBeGreaterThanOrEqual(hud.y + hud.height);
+  expect(badge.x + badge.width).toBeLessThanOrEqual(page.viewportSize().width); // 숫자가 붙어도 화면 밖으로 안 나감
+  await page.screenshot({ path: 'tests/e2e/screenshots/b3-3-heart-bpm.png' });
+  expect(errors).toEqual([]);
+});

@@ -56,6 +56,9 @@ export function createSettingsScreen(settings) {
   };
   holdToRepeat($('btn-maxhr-minus'), () => nudgeMaxHr(-1));
   holdToRepeat($('btn-maxhr-plus'), () => nudgeMaxHr(1));
+  // 화면 위쪽 심박: 단계만(기본) / bpm 숫자까지
+  const heartShowButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-heart-show]'));
+  for (const b of heartShowButtons) b.addEventListener('click', () => settings.set({ heartShow: b.dataset.heartShow }));
   $('btn-maxhr-auto').addEventListener('click', () => settings.set({ maxHrBpm: 0 }));
   holdToRepeat($('btn-volume-minus'), () => nudge('volume', -VOLUME_STEP));
   holdToRepeat($('btn-volume-plus'), () => nudge('volume', VOLUME_STEP));
@@ -87,6 +90,7 @@ export function createSettingsScreen(settings) {
     $('maxhr-value').textContent = String(maxHr.bpm);
     $('maxhr-hint').textContent = maxHr.auto ? (s.ageYears > 0 ? '나이로 자동' : '35살 기준 자동') : '직접 넣음';
     $('btn-maxhr-auto').hidden = maxHr.auto;
+    for (const b of heartShowButtons) b.setAttribute('aria-checked', String(b.dataset.heartShow === s.heartShow));
     for (const [id, key] of Object.entries(toggles)) {
       $(id).setAttribute('aria-pressed', String(s[key]));
       $(id).textContent = s[key] ? '켬' : '끔';

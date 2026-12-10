@@ -3,13 +3,13 @@ import { AGE_YEARS, CAMERA_VIEW_ORDER, HEIGHT_CM, MAX_HR_BPM, WEIGHT_KG } from '
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number }} Settings */
+/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number, heartShow: string }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0 };
+const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone' };
 
 /** 숫자 항목의 허용 범위 */
 /** 글자 항목의 허용 값 */
-const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'] };
+const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'] };
 
 const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100], ageYears: [0, AGE_YEARS.max], maxHrBpm: [0, MAX_HR_BPM.max] };
 

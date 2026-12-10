@@ -245,7 +245,7 @@ renderer.setAnimationLoop((nowMs) => {
   heartZones.update(nowMs / 1000);
   if (!watchLink.listening && (watchLink.linked || settingsScreen.visible)) watchLink.start();
   watchLink.update();
-  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); heartBadge.update(heartZones.zone); }
+  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); heartBadge.update(heartZones.zone, heartZones.avgBpm, settings.get().heartShow === 'bpm'); }
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);

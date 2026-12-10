@@ -522,6 +522,8 @@ body.hud-compact .group-progress { top: calc(var(--safe-top) + 208px); }
   font-size: 18px; font-weight: 800; white-space: nowrap; }
 .heart-badge[hidden] { display: none; }
 .heart-badge .zone-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.heart-badge .zone-bpm { font-variant-numeric: tabular-nums; }
+.heart-badge .zone-bpm[hidden] { display: none; }
 .heart-badge.lost { color: var(--muted); font-weight: 700; }
 body.hud-compact .heart-badge { top: calc(var(--safe-top) + 84px); }
 body.speed-pad-open .heart-badge { visibility: hidden; }
