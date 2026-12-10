@@ -10,7 +10,7 @@ import { buildRunnerRig, createRunnerGeometries, createRunnerPose } from './runn
 /**
  * 화면에 그릴 친구 한 명.
  * @typedef {{ id: string, nickname: string, bib?: string | number | null, color: number,
- *             distanceM: number, speedKmh: number, stale?: boolean }} FriendView
+ *             distanceM: number, speedKmh: number, stale?: boolean, zone?: number | null }} FriendView
  */
 
 /** 말풍선을 띄울 높이 (머리 조금 위) */
@@ -162,7 +162,7 @@ export function createRemoteRunners(scene) {
         bodies.setMatrixAt(i, rig.bodyPart.matrixWorld);
         bodies.setColorAt(i, color.setHex(f.color));
         const row = p.slot % BIB.atlasRows;
-        atlas.set(row, { nickname: f.nickname, number: f.bib, stale: f.stale });
+        atlas.set(row, { nickname: f.nickname, number: f.bib, stale: f.stale, zone: f.zone });
         bibs.setMatrixAt(i, rig.bib.matrixWorld);
         bibRows.setX(i, atlas.shaderRow(row));
         feet.setMatrixAt(i * 2, rig.leftFoot.matrixWorld);

@@ -51,3 +51,16 @@ test('친구 7명 넘게 있어도 7명만 그리고, 그리기 예산 안 (draw
   expect(maxTris).toBeLessThanOrEqual(30000);
   await page.screenshot({ path: 'tests/e2e/screenshots/a2-friends-7.png' });
 });
+
+// B4 친구 심박 단계: 배번표 테두리가 단계 색 (워치 없는 친구는 흰 그대로)
+test('친구 심박 단계가 배번표 테두리 색으로 보인다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug=1&speed=8&friends=2&friendAt=2.5');
+  await page.waitForFunction(() => window.__game?.renderCount > 90);
+  const { friendZones, friendsVisible } = await page.evaluate(() => window.__game);
+  expect(friendsVisible).toBe(2);
+  expect(friendZones).toEqual([3, null]); // 가짜 친구: 첫째 유산소, 둘째 워치 없음
+  await page.screenshot({ path: 'tests/e2e/screenshots/b4-friend-zone.png' });
+  expect(errors).toEqual([]);
+});

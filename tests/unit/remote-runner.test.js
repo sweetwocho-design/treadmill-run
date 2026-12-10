@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRemoteRunner } from '../../src/sim/remote-runner.js';
+import { createRemoteRunner, normalizeZone } from '../../src/sim/remote-runner.js';
 
 const DT = 1 / 30;
 
@@ -89,5 +89,19 @@ describe('친구 거리 채우기', () => {
     expect(r.hasData).toBe(false);
     expect(r.update(1)).toBe(0);
     expect(r.isStale(100)).toBe(false);
+  });
+});
+
+describe('친구 심박 단계 (B4)', () => {
+  it('0~5 정수만 받고 나머지는 null', () => {
+    expect([0, 3, 5].map(normalizeZone)).toEqual([0, 3, 5]);
+    expect([6, -1, 2.5, '3', null, undefined, NaN].map(normalizeZone)).toEqual([null, null, null, null, null, null, null]);
+  });
+  it('받은 상태의 단계를 기억하고, 단계가 없는 메시지(옛 버전)면 null', () => {
+    const r = createRemoteRunner();
+    r.receive({ seq: 1, distanceM: 0, speedKmh: 8, phase: 'running', zone: 4 }, 0);
+    expect(r.zone).toBe(4);
+    r.receive({ seq: 2, distanceM: 2, speedKmh: 8, phase: 'running' }, 1);
+    expect(r.zone).toBe(null);
   });
 });

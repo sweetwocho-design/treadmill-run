@@ -1,6 +1,6 @@
 // 배번표: 캔버스에 그린 그림을 캡슐 등의 곡면에 붙인다. 내 러너는 한 장, 친구들은 여러 장을 한 그림(아틀라스)에 모아 쓴다.
 import * as THREE from 'three';
-import { BIB, RUNNER } from '../config.js';
+import { BIB, HEART, RUNNER } from '../config.js';
 
 /** 캡슐 등을 감싸는 곡면 조각. 뒤(+z)를 향하고, 뒤에서 볼 때 u가 왼쪽→오른쪽 */
 export function createBibGeometry() {
@@ -24,7 +24,8 @@ function fitFont(ctx, text, maxW, startPx, minPx, weight = 900) {
 /**
  * 배번표 한 장을 (x, y) 칸에 그린다.
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ nickname: string, number?: string | number | null, stale?: boolean }} bib
+ * @param {{ nickname: string, number?: string | number | null, stale?: boolean, zone?: number | null }} bib
+ *   zone: 친구 심박 단계 → 배번표 테두리를 단계 색으로 (B4)
  */
 export function drawBib(ctx, x, y, bib) {
   const w = BIB.texW;
@@ -40,6 +41,15 @@ export function drawBib(ctx, x, y, bib) {
     ctx.beginPath();
     ctx.arc(px, py, 5, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (Number.isInteger(bib.zone) && !bib.stale) {
+    // 테두리 전체를 단계 색으로 (점은 멀리서 안 보이고 글자를 가림). 안쪽에 얇은 어두운 선 → 흰 종이 위 노랑도 보이게
+    const t = BIB.zoneFramePx;
+    ctx.fillStyle = HEART.zoneColors[/** @type {number} */ (bib.zone)];
+    ctx.fillRect(0, 0, w, t); ctx.fillRect(0, h - t, w, t); ctx.fillRect(0, 0, t, h); ctx.fillRect(w - t, 0, t, h);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(t, t, w - 2 * t, h - 2 * t);
   }
   ctx.fillStyle = bib.stale ? BIB.staleInk : BIB.ink;
   ctx.textAlign = 'center';
@@ -115,9 +125,9 @@ export function createBibAtlas() {
     rows,
     /** 칸 row의 셰이더 값 (그림이 위아래 뒤집혀 올라가므로 아래부터 센다) */
     shaderRow(row) { return rows - 1 - row; },
-    /** @param {number} row @param {{ nickname: string, number?: string | number | null, stale?: boolean }} bib */
+    /** @param {number} row @param {{ nickname: string, number?: string | number | null, stale?: boolean, zone?: number | null }} bib */
     set(row, bib) {
-      const next = `${bib.nickname}|${bib.number ?? ''}|${bib.stale ? 1 : 0}`;
+      const next = `${bib.nickname}|${bib.number ?? ''}|${bib.stale ? 1 : 0}|${bib.zone ?? ''}`; // 단계는 5초 넘게 유지돼야 바뀌어 다시 그리는 일 적음
       if (keys[row] === next) return;
       keys[row] = next;
       drawBib(ctx, 0, row * BIB.texH, bib);

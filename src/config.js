@@ -154,6 +154,7 @@ export const BIB = {
   paper: '#ffffff',
   ink: '#1d2433',
   staleInk: '#9aa3b2', // 연결 끊긴 친구
+  zoneFramePx: 16, // 친구 심박 단계 색 테두리 두께(px, 한 장 256×188 기준) (B4)
 };
 export const ROOM = {
   countdownSec: 5, // 방장이 출발을 누르면 이만큼 뒤에 모두 같이 출발

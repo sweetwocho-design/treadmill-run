@@ -30,7 +30,8 @@ export function createFriends() {
       for (const [id, f] of map) {
         f.runner.update(nowSec);
         if (!f.runner.hasData) continue;
-        views.push({ id, nickname: f.nickname, bib: f.bib, color: f.color, distanceM: f.runner.distanceM, speedKmh: f.runner.speedKmh, stale: f.runner.isStale(nowSec) });
+        const stale = f.runner.isStale(nowSec);
+        views.push({ id, nickname: f.nickname, bib: f.bib, color: f.color, distanceM: f.runner.distanceM, speedKmh: f.runner.speedKmh, stale, zone: stale ? null : f.runner.zone });
       }
       return views;
     },
@@ -50,6 +51,7 @@ export function createDebugFriendFeed(friends, n, colors, firstAtM, firstSpeedDe
   const members = [];
   const names = ['달림이', '새벽러너', '거북이', '런린이', '토끼발', '바람', '하늘', '초코'];
   const bibs = [1024, null, 7, 2026, null, 42, 815, 3];
+  const zones = [3, null, 2, 5, 1, 4, 0, null]; // B4 심박 단계 (null = 워치 없음)
   for (let i = 0; i < n; i++) members.push({ id: `debug-${i}`, nickname: names[i % names.length], bib: bibs[i % bibs.length], color: colors[i % colors.length] });
   friends.setMembers(members);
   let seq = 0;
@@ -65,7 +67,7 @@ export function createDebugFriendFeed(friends, n, colors, firstAtM, firstSpeedDe
       members.forEach((m, i) => {
         // ?friendKmh= 첫 친구는 내 속도와 상관없이 이 속도 (지나치기 확인용)
         const kmh = i === 0 && Number.isFinite(firstKmh) ? firstKmh : Math.max(0, mySpeedKmh + speedDelta[i % speedDelta.length]);
-        friends.receive(m.id, { seq, distanceM: offsets[i % offsets.length] + (kmh / 3.6) * elapsed, speedKmh: kmh, phase: running ? 'running' : 'ready' }, nowSec);
+        friends.receive(m.id, { seq, distanceM: offsets[i % offsets.length] + (kmh / 3.6) * elapsed, speedKmh: kmh, phase: running ? 'running' : 'ready', zone: zones[i % zones.length] }, nowSec);
       });
     },
   };

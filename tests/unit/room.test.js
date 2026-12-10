@@ -127,6 +127,24 @@ describe('방', () => {
     expect(views[0].distanceM).toBeCloseTo(42, 1);
   });
 
+  it('내 심박 단계를 위치와 함께 보내고, 친구 쪽에 보인다 (B4, 메시지 수는 그대로)', async () => {
+    const clock = { wall: 0, perf: 0 };
+    const a = device('a', clock); const b = device('b', clock);
+    await a.session.join('ABCD', { nickname: '가', bib: '1' }, true);
+    await b.session.join('ABCD', { nickname: '나', bib: '2' }, false);
+    await tick();
+    b.me.zone = 3; b.me.phase = 'running';
+    b.session.update();
+    await tick();
+    expect(a.friends.update(0)[0].zone).toBe(3);
+    const last = b.sent.filter(([e]) => e === 'state').at(-1);
+    expect(Object.keys(last[1]).sort()).toEqual(['distanceM', 'phase', 'seq', 'speedKmh', 'zone']); // 심박 숫자(bpm)는 안 보냄
+    b.me.zone = null; clock.perf += 1.1; // 워치 끊김 → 다음 1초 소식에 반영
+    b.session.update();
+    await tick();
+    expect(a.friends.update(0)[0].zone).toBe(null);
+  });
+
   it('방장이 나가면 남은 사람이 출발할 수 있다', async () => {
     const clock = { wall: 0, perf: 0 };
     const a = device('a', clock); const b = device('b', clock);

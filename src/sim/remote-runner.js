@@ -4,8 +4,14 @@ import { COURSE_LENGTH_M, NET } from '../config.js';
 
 /**
  * 친구가 보내는 상태 한 건.
- * @typedef {{ seq: number, distanceM: number, speedKmh: number, phase: 'ready' | 'running' | 'paused' | 'finished' | 'ended' }} RemoteState
+ * @typedef {{ seq: number, distanceM: number, speedKmh: number, phase: 'ready' | 'running' | 'paused' | 'finished' | 'ended', zone?: number | null }} RemoteState
+ * zone: 심박 단계 0~5 (B4, 워치가 없거나 안 보이기로 했으면 null)
  */
+
+/** 받은 심박 단계 정리: 0~5 정수만, 나머지는 null @param {unknown} v */
+export function normalizeZone(v) {
+  return Number.isInteger(v) && /** @type {number} */ (v) >= 0 && /** @type {number} */ (v) <= 5 ? /** @type {number} */ (v) : null;
+}
 
 /** @param {{ courseM?: number }} [opts] */
 export function createRemoteRunner({ courseM = COURSE_LENGTH_M } = {}) {
@@ -26,6 +32,8 @@ export function createRemoteRunner({ courseM = COURSE_LENGTH_M } = {}) {
     /** @type {RemoteState['phase']} */
     phase: 'ready',
     speedKmh: 0,
+    /** @type {number | null} 심박 단계 (B4) */
+    zone: null,
     get distanceM() { return shownM; },
     get hasData() { return hasData; },
     /** 마지막 소식이 staleSec보다 오래됐는가 (연결 끊김 표시용) */
@@ -42,6 +50,7 @@ export function createRemoteRunner({ courseM = COURSE_LENGTH_M } = {}) {
       receivedAt = nowSec;
       reportedM = Math.min(courseM, Math.max(0, s.distanceM));
       this.phase = s.phase;
+      this.zone = normalizeZone(s.zone);
       this.speedKmh = s.phase === 'running' ? Math.max(0, s.speedKmh) : 0;
       speedMps = this.speedKmh / 3.6;
       if (!hasData) {

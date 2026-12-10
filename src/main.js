@@ -155,7 +155,7 @@ const watchPanel = createWatchPanel(watchLink.code);
 const room = createRoomSession({
   transport,
   friends,
-  getMyState: () => ({ distanceM: run.distanceM, speedKmh: ramp.kmh, phase: run.phase }),
+  getMyState: () => ({ distanceM: run.distanceM, speedKmh: ramp.kmh, phase: run.phase, zone: heartZones.zone }),
   onCheer: (from, kind, count) => {
     lobby.showCheer(kind, count);
     footsteps.cheer(kind);
@@ -306,7 +306,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, maxHr: heartZones.maxHr, heartBadge: heartBadge.text, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, maxHr: heartZones.maxHr, heartBadge: heartBadge.text, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), friendZones: friendViews.map((v) => v.zone ?? null), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

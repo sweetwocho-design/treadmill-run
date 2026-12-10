@@ -16,7 +16,7 @@ export function colorForId(id) {
  * @param {{
  *   transport: import('./transport.js').Transport,
  *   friends: ReturnType<import('../sim/friends.js').createFriends>,
- *   getMyState: () => { distanceM: number, speedKmh: number, phase: RemoteState['phase'] },
+ *   getMyState: () => { distanceM: number, speedKmh: number, phase: RemoteState['phase'], zone?: number | null },
  *   onGo: (lateSec: number) => void,
  *   onCheer?: (from: Member, kind: string, count: number) => void,
  *   wallNow?: () => number,
@@ -66,7 +66,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
   function sendState() {
     const s = getMyState();
     seq++;
-    transport.send('state', { seq, distanceM: s.distanceM, speedKmh: s.speedKmh, phase: s.phase });
+    transport.send('state', { seq, distanceM: s.distanceM, speedKmh: s.speedKmh, phase: s.phase, zone: s.zone ?? null }); // 심박은 단계 숫자만(B4)
   }
 
   function emit() { for (const cb of listeners) cb(); }
