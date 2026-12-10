@@ -47,7 +47,7 @@ describe('설정 항목: 키·발소리·음량·디버그 표시', () => {
 
   it('기본값: 키 170cm, 발소리 켬, 음량 60, 디버그 표시 끔', () => {
     expect(createSettingsStore(storage).get()).toEqual({
-      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone',
+      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0,
     });
   });
 

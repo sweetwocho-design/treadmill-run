@@ -138,3 +138,36 @@ test('설정에서 "숫자까지"를 고르면 위쪽 단계 옆에 bpm이 보�
   await page.screenshot({ path: 'tests/e2e/screenshots/b3-3-heart-bpm.png' });
   expect(errors).toEqual([]);
 });
+
+// B5 최대심박 자동 학습: 공식(35살 184)보다 높은 심박이 내내 유지되면 최대심박을 올리고, 설정에서 지울 수 있다
+test('공식보다 높은 심박이 유지되면 최대심박을 올리고, 새로고침해도 기억, 지우면 다시 공식', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug=1&hr=196&learnSec=3');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  await page.locator('#btn-settings').click();
+  await page.locator('#btn-heart').click();
+  await page.locator('#btn-settings-close').click();
+  await page.waitForTimeout(4000); // 서 있는 동안은 배우지 않음
+  expect(await page.evaluate(() => window.__game.maxHr)).toBe(184);
+  await page.locator('#btn-start').click();
+  await page.waitForFunction(() => window.__game.maxHr >= 194, null, { timeout: 15000 });
+  const learned = await page.evaluate(() => window.__game.maxHr);
+  expect(learned).toBeLessThanOrEqual(198);
+  await page.locator('#btn-start').click(); // 일시정지
+  await page.locator('#btn-settings').click();
+  await expect(page.locator('#maxhr-value')).toHaveText(String(learned));
+  await expect(page.locator('#maxhr-hint')).toHaveText('달리며 배운 값');
+  await page.locator('#age-value').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/e2e/screenshots/b5-learned-maxhr.png' });
+
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  expect(await page.evaluate(() => window.__game.maxHr)).toBe(learned);
+  await page.locator('#btn-settings').click();
+  await page.locator('#btn-maxhr-auto').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('184');
+  await expect(page.locator('#maxhr-hint')).toHaveText('35살 기준 자동');
+  expect(errors).toEqual([]);
+});

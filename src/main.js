@@ -9,7 +9,7 @@ import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
 import { createGroupProgress } from './ui/group-progress.js';
 import { toGroupViews } from './sim/group-mode.js';
-import { createHeartZoneTracker, effectiveMaxHr } from './sim/heart-zones.js';
+import { createHeartZoneTracker, createMaxHrLearner, effectiveMaxHr } from './sim/heart-zones.js';
 import { createBleHeartSource, createFakeHeartSource } from './platform/heart-ble.js';
 import { createHeartPanel } from './ui/heart-panel.js';
 import { createHeartBadge } from './ui/heart-badge.js';
@@ -95,6 +95,8 @@ cadenceTarget.onChange((spm) => {
 // ── 워치 심박 (B2): 연결은 설정 안 버튼으로. 단계 화면 표시는 B3, 친구에게 보이기는 B4
 const heartZones = createHeartZoneTracker({ maxHr: effectiveMaxHr(settings.get()).bpm });
 settings.onChange((s) => heartZones.setMaxHr(effectiveMaxHr(s).bpm)); // 나이·성별·최대심박을 바꾸면 단계 바로 다시 계산
+// B5 최대심박 자동 학습: 달리는 중 30초 내내 유지된 심박이 지금 최대심박보다 높으면 올림 (?learnSec= 디버그용 짧게)
+const maxHrLearner = createMaxHrLearner(debug && params.has('learnSec') ? { holdSec: Number(params.get('learnSec')) } : {});
 /** @type {ReturnType<typeof createHeartPanel>} */
 let heartPanel;
 const heartEvents = {
@@ -227,6 +229,13 @@ const state = {
 };
 if (debug) window.__game = state;
 
+/** 1초마다: 유지된 심박이 지금 최대심박(자동일 때만)보다 높으면 배운 값으로 저장 → 단계가 바로 다시 계산됨 */
+function learnMaxHr(nowSec) {
+  const sustained = maxHrLearner.update(heartZones.avgBpm, nowSec, run.running);
+  const current = effectiveMaxHr(settings.get());
+  if (sustained !== null && current.auto && sustained > current.bpm) settings.set({ learnedMaxHr: sustained });
+}
+
 renderer.setAnimationLoop((nowMs) => {
   if (!limiter.shouldRender(nowMs)) return; // 30fps 넘는 프레임은 건너뜀
   timer.update(nowMs);
@@ -245,7 +254,7 @@ renderer.setAnimationLoop((nowMs) => {
   heartZones.update(nowMs / 1000);
   if (!watchLink.listening && (watchLink.linked || settingsScreen.visible)) watchLink.start();
   watchLink.update();
-  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); heartBadge.update(heartZones.zone, heartZones.avgBpm, settings.get().heartShow === 'bpm'); }
+  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); heartBadge.update(heartZones.zone, heartZones.avgBpm, settings.get().heartShow === 'bpm'); learnMaxHr(nowMs / 1000); }
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);

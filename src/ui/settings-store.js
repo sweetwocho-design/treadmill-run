@@ -3,15 +3,15 @@ import { AGE_YEARS, CAMERA_VIEW_ORDER, HEIGHT_CM, MAX_HR_BPM, WEIGHT_KG } from '
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number, heartShow: string }} Settings */
+/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number, heartShow: string, learnedMaxHr: number }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone' };
+const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0 };
 
 /** 숫자 항목의 허용 범위 */
 /** 글자 항목의 허용 값 */
 const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'] };
 
-const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100], ageYears: [0, AGE_YEARS.max], maxHrBpm: [0, MAX_HR_BPM.max] };
+const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100], ageYears: [0, AGE_YEARS.max], maxHrBpm: [0, MAX_HR_BPM.max], learnedMaxHr: [0, MAX_HR_BPM.max] };
 
 /**
  * 형식이 맞는 값만 받아들인다. 숫자는 정수로 반올림해 범위 안으로.
@@ -29,7 +29,7 @@ function sanitize(raw, base = DEFAULTS) {
         out[key] = Math.min(hi, Math.max(lo, Math.round(v)));
         if (key === 'weightKg' && out[key] < WEIGHT_KG.min) out[key] = 0; // 30kg 아래 = 입력 안 함
         if (key === 'ageYears' && out[key] < AGE_YEARS.min) out[key] = 0; // 10살 아래 = 입력 안 함(35살 기준)
-        if (key === 'maxHrBpm' && out[key] < MAX_HR_BPM.min) out[key] = 0; // 120 아래 = 자동(공식)
+        if ((key === 'maxHrBpm' || key === 'learnedMaxHr') && out[key] < MAX_HR_BPM.min) out[key] = 0; // 120 아래 = 자동(공식)
       } else if (typeof v === 'string') {
         if (CHOICES[key]?.includes(v)) out[key] = v;
       } else out[key] = v;

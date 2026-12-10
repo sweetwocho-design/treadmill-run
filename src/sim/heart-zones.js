@@ -12,12 +12,38 @@ export function maxHrFromAge(age = HEART.defaultAge, sex) {
 
 /**
  * 설정값 → 실제로 쓸 최대심박. 직접 넣은 값(> 0)이 있으면 그것, 없으면 나이·성별 공식(나이 0 = 35살)
- * @param {{ ageYears?: number, sex?: string, maxHrBpm?: number }} s
- * @returns {{ bpm: number, auto: boolean }}
+ * @param {{ ageYears?: number, sex?: string, maxHrBpm?: number, learnedMaxHr?: number }} s
+ * @returns {{ bpm: number, auto: boolean, learned: boolean }}
  */
 export function effectiveMaxHr(s) {
-  if (s.maxHrBpm && s.maxHrBpm > 0) return { bpm: s.maxHrBpm, auto: false };
-  return { bpm: maxHrFromAge(s.ageYears && s.ageYears > 0 ? s.ageYears : HEART.defaultAge, s.sex), auto: true };
+  if (s.maxHrBpm && s.maxHrBpm > 0) return { bpm: s.maxHrBpm, auto: false, learned: false };
+  const formula = maxHrFromAge(s.ageYears && s.ageYears > 0 ? s.ageYears : HEART.defaultAge, s.sex);
+  // B5 달리며 배운 값이 공식보다 높으면 그것 (공식은 사람마다 ±10 넘게 틀릴 수 있음)
+  if (s.learnedMaxHr && s.learnedMaxHr > formula) return { bpm: s.learnedMaxHr, auto: true, learned: true };
+  return { bpm: formula, auto: true, learned: false };
+}
+
+/**
+ * B5 최대심박 자동 학습: 달리는 동안 1초마다 10초 평균 심박을 넣으면,
+ * 최근 holdSec 내내 유지된 심박(그 구간의 최저값)을 돌려준다. 구간이 다 안 찼거나 멈췄으면 null.
+ * 이 값이 지금 최대심박보다 높으면 최대심박을 올린다(내리지는 않음).
+ * @param {{ holdSec?: number }} [opts]
+ */
+export function createMaxHrLearner({ holdSec = HEART.learnHoldSec } = {}) {
+  /** @type {Array<[number, number]>} [초, 10초 평균 bpm] */
+  const hist = [];
+  return {
+    /** @param {number | null} avgBpm @param {number} tSec @param {boolean} active 달리는 중이고 심박이 들어올 때만 */
+    update(avgBpm, tSec, active) {
+      if (!active || avgBpm === null || !(avgBpm > 0)) { hist.length = 0; return null; } // 끊기거나 멈추면 처음부터
+      hist.push([tSec, avgBpm]);
+      while (hist.length > 1 && hist[1][0] <= tSec - holdSec) hist.shift();
+      if (tSec - hist[0][0] < holdSec) return null;
+      let min = Infinity;
+      for (const h of hist) min = Math.min(min, h[1]);
+      return min;
+    },
+  };
 }
 
 /** 심박 → 단계(0~5). 0 = 50% 미만(준비) @param {number} bpm @param {number} maxHr */

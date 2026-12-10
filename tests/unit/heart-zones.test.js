@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { maxHrFromAge, zoneOf, createHeartZoneTracker, effectiveMaxHr } from '../../src/sim/heart-zones.js';
+import { maxHrFromAge, zoneOf, createHeartZoneTracker, effectiveMaxHr, createMaxHrLearner } from '../../src/sim/heart-zones.js';
 
 describe('최대심박 공식', () => {
   it('남성·기본 208 − 0.7×나이, 여성 206 − 0.88×나이', () => {
@@ -91,13 +91,45 @@ describe('단계 추적 (10초 평균, 5초 유지해야 바뀜)', () => {
 
 describe('실제로 쓸 최대심박 (B3-2)', () => {
   it('나이를 안 넣으면 35살 공식(184), 자동', () => {
-    expect(effectiveMaxHr({ ageYears: 0, sex: 'none', maxHrBpm: 0 })).toEqual({ bpm: 184, auto: true });
+    expect(effectiveMaxHr({ ageYears: 0, sex: 'none', maxHrBpm: 0 })).toEqual({ bpm: 184, auto: true, learned: false });
   });
   it('나이·성별을 넣으면 그 공식', () => {
-    expect(effectiveMaxHr({ ageYears: 50, sex: 'male', maxHrBpm: 0 })).toEqual({ bpm: 173, auto: true });
-    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 0 })).toEqual({ bpm: 162, auto: true });
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'male', maxHrBpm: 0 })).toEqual({ bpm: 173, auto: true, learned: false });
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 0 })).toEqual({ bpm: 162, auto: true, learned: false });
   });
   it('직접 넣은 최대심박이 있으면 그것이 우선', () => {
-    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 190 })).toEqual({ bpm: 190, auto: false });
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 190 })).toEqual({ bpm: 190, auto: false, learned: false });
+  });
+});
+
+describe('최대심박 자동 학습 (B5)', () => {
+  it('달리며 배운 값이 공식보다 높으면 그것, 낮으면 공식', () => {
+    expect(effectiveMaxHr({ ageYears: 35, sex: 'male', maxHrBpm: 0, learnedMaxHr: 192 })).toEqual({ bpm: 192, auto: true, learned: true });
+    expect(effectiveMaxHr({ ageYears: 35, sex: 'male', maxHrBpm: 0, learnedMaxHr: 170 })).toEqual({ bpm: 184, auto: true, learned: false });
+  });
+  it('직접 넣은 값은 배운 값보다 우선', () => {
+    expect(effectiveMaxHr({ maxHrBpm: 180, learnedMaxHr: 195 })).toEqual({ bpm: 180, auto: false, learned: false });
+  });
+  it('30초 내내 유지된 값(구간 최저)만 돌려준다', () => {
+    const l = createMaxHrLearner({ holdSec: 30 });
+    let out = null;
+    for (let t = 0; t < 30; t++) out = l.update(190, t, true);
+    expect(out).toBe(null); // 아직 30초가 안 참
+    expect(l.update(190, 30, true)).toBe(190);
+  });
+  it('순간 튀는 값은 인정하지 않는다', () => {
+    const l = createMaxHrLearner({ holdSec: 30 });
+    let out = null;
+    for (let t = 0; t <= 40; t++) out = l.update(t === 35 ? 210 : 180, t, true);
+    expect(out).toBe(180);
+  });
+  it('멈추거나 심박이 끊기면 처음부터 다시 잰다', () => {
+    const l = createMaxHrLearner({ holdSec: 30 });
+    for (let t = 0; t < 20; t++) l.update(190, t, true);
+    expect(l.update(190, 20, false)).toBe(null);
+    let out = null;
+    for (let t = 21; t < 50; t++) out = l.update(190, t, true);
+    expect(out).toBe(null); // 다시 29초뿐
+    expect(l.update(null, 50, true)).toBe(null);
   });
 });

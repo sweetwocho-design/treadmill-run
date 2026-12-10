@@ -211,6 +211,7 @@ export const HEART = {
   holdSec: 5, // 새 단계가 이만큼 유지돼야 바꿈 (깜빡임 방지)
   validBpm: [30, 240], // 이 밖의 값은 센서 오류로 보고 버림
   defaultAge: 35, // 나이를 안 넣었을 때
+  learnHoldSec: 30, // B5 최대심박 자동 학습: 이만큼 내내 유지된 심박만 인정 (순간 튀는 값 무시)
 };
 // 전용 워치 앱 (W1)
 export const WATCH = {
