@@ -518,3 +518,7 @@ body.hud-compact .group-progress { top: calc(var(--safe-top) + 208px); }
 
 /* 설정은 톱니 아이콘만 (글자 없이, 덜 부각되게) */
 .chip-icon { padding: 0; width: 56px; font-size: 28px; line-height: 1; }
+/* 응원은 오른쪽 아래(+ 버튼 위)로: 위쪽은 내가 알아야 할 정보만 (사용자 요청 2026-12-10) */
+#btn-cheer { top: auto; left: auto; right: 10px; bottom: calc(var(--safe-bottom) + 112px); }
+#cheer-picker { top: auto; bottom: calc(var(--safe-bottom) + 178px); }
+#cheer-floats { bottom: calc(var(--safe-bottom) + 250px); }

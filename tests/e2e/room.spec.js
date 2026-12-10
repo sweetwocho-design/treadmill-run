@@ -113,6 +113,13 @@ test('응원: 5가지 중 마음껏 눌러 보내면 양쪽 화면에 이모티�
   await a.locator('#cheer-picker [data-kind="clap"]').click();
   await expect(a.locator('#cheer-picker')).toBeVisible();
   expect(await a.evaluate(() => window.__game.cheerFloats)).toBe(4);
+  // 응원 버튼·고르는 칸은 오른쪽 아래 (위쪽은 정보만)
+  const vh = a.viewportSize().height;
+  const cb = await a.locator('#btn-cheer').boundingBox();
+  expect(cb.y).toBeGreaterThan(vh / 2);
+  expect(cb.x + cb.width).toBeGreaterThan(a.viewportSize().width - 20);
+  expect((await a.locator('#cheer-picker').boundingBox()).y).toBeGreaterThan(vh / 2);
+  await a.screenshot({ path: 'tests/e2e/screenshots/a5-cheer-picker.png' });
   await a.screenshot({ path: 'tests/e2e/screenshots/a5-picker.png' });
 
   // 상대 화면: 같은 개수만큼 이모티콘만 떠오름 (누가 보냈는지는 안 보임), 소리는 묶음마다 한 번
