@@ -52,7 +52,8 @@ test('시작하면 거리·시간이 늘고, 일시정지하면 멈춘다', asyn
   expect(await text(page, 'hud-time')).toBe(t);
 });
 
-test('숫자는 40px 이상, 버튼은 72px 이상', async ({ page }) => {
+test('숫자 "크게"(원래 4칸)는 40px 이상, 버튼은 72px 이상', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('treadmill-run.settings', JSON.stringify({ hudSize: 'big' })));
   await page.goto('/');
   for (const id of ['hud-distance', 'hud-time', 'hud-pace', 'hud-speed']) {
     const size = await page.locator(`#${id}`).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -70,4 +71,22 @@ test('마지막 속도를 기억한다', async ({ page }) => {
   await page.locator('#btn-minus').click();
   await page.reload();
   await expect(page.locator('#hud-speed')).toHaveText('7.9');
+});
+
+test('A7 숫자 "작게"(기본): 한 줄로 줄고, 설정에서 "크게"로 바꾸면 원래 4칸, 새로고침 후에도 유지', async ({ page }) => {
+  await page.goto('/?debug=1');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  const hudHeight = () => page.locator('.hud').evaluate((el) => el.getBoundingClientRect().height);
+  const small = await hudHeight();
+  expect(small).toBeLessThan(80);
+  const size = await page.locator('#hud-distance').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(24);
+  await page.screenshot({ path: 'tests/e2e/screenshots/a7-hud-compact.png' });
+  await page.locator('#btn-settings').click();
+  await page.locator('.seg[data-hud="big"]').click();
+  await page.locator('#btn-settings-close').click();
+  expect(await hudHeight()).toBeGreaterThan(150);
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  expect(await hudHeight()).toBeGreaterThan(150);
 });

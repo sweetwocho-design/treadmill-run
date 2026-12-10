@@ -3,13 +3,13 @@ import { CAMERA_VIEW_ORDER, HEIGHT_CM, WEIGHT_KG } from '../config.js';
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean }} Settings */
+/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false };
+const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact' };
 
 /** 숫자 항목의 허용 범위 */
 /** 글자 항목의 허용 값 */
-const CHOICES = { cameraView: CAMERA_VIEW_ORDER };
+const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'] };
 
 const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100] };
 

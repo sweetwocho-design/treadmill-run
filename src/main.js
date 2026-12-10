@@ -98,6 +98,7 @@ const applySettings = (s) => {
   cameraRig.setView(s.cameraView);
   runner.group.visible = cameraRig.showRunner; // 내 눈 시점에선 캐릭터를 숨김
   footsteps.setVolume(s.sound ? s.volume / 100 : 0);
+  document.body.classList.toggle('hud-compact', s.hudSize === 'compact'); // 큰 4칸은 지우지 않고 모양만 바꿈
 };
 settings.onChange(applySettings);
 applySettings(settings.get());

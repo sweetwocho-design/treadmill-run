@@ -500,3 +500,18 @@ body.speed-pad-open .chip, body.speed-pad-open .cheer-picker { visibility: hidde
 .group-progress li { display: flex; justify-content: space-between; gap: 12px; line-height: 1.5; }
 .group-progress li.me { color: #ffd2b3; }
 #room-mode { margin-top: 8px; }
+
+/* A7 화면 숫자 작게(기본): 큰 4칸을 지우지 않고 한 줄로 줄임. 설정 → 화면 숫자 "크게"면 원래대로 */
+body.hud-compact .hud { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+body.hud-compact .hud .cell { padding: 6px 8px; border-radius: 12px; align-items: center; }
+body.hud-compact .hud .label { display: none; }
+body.hud-compact .hud .value { gap: 2px; }
+body.hud-compact .hud .value b { font-size: 26px; }
+body.hud-compact .hud .value small { font-size: 12px; }
+/* 작게 모드에선 숫자 줄 바로 아래로 버튼·칸을 끌어올림 (크게 모드는 원래 자리) */
+body.hud-compact .chip { top: calc(var(--safe-top) + 76px); }
+body.hud-compact .chip-row2 { top: calc(var(--safe-top) + 142px); }
+body.hud-compact .cheer-picker { top: calc(var(--safe-top) + 142px); }
+body.hud-compact .toast { top: calc(var(--safe-top) + 142px); }
+body.hud-compact .speed-pad-sheet { top: calc(var(--safe-top) + 76px); }
+body.hud-compact .group-progress { top: calc(var(--safe-top) + 208px); }

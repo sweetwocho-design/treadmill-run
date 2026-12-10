@@ -42,10 +42,15 @@ export function createSettingsScreen(settings) {
     $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
   }
 
-  const viewButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg'));
+  const viewButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-view]'));
   for (const b of viewButtons) b.addEventListener('click', () => settings.set({ cameraView: b.dataset.view }));
 
+  // 화면 숫자 크기: 작게(한 줄) / 크게(원래 4칸). 트레드밀과 겹치는 숫자를 덜 보이게 시험 중 (ideas §11)
+  const hudButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-hud]'));
+  for (const b of hudButtons) b.addEventListener('click', () => settings.set({ hudSize: b.dataset.hud }));
+
   const render = (s) => {
+    for (const b of hudButtons) b.setAttribute('aria-checked', String(b.dataset.hud === s.hudSize));
     for (const b of viewButtons) b.setAttribute('aria-checked', String(b.dataset.view === s.cameraView));
     $('height-value').textContent = String(s.heightCm);
     $('volume-value').textContent = String(s.volume);
