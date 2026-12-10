@@ -72,21 +72,34 @@ export const FOOT_LIFT_M = { walk: 0.07, brisk: 0.09, run: 0.16 };
 export const CADENCE_SMOOTH_SEC = 0.5; // 속도가 바뀌면 이 시간에 걸쳐 박자가 따라감
 
 // ── 캡슐 러너 모양 (SPEC A3). 다리 없이 떠 있는 블록 발 — 발 위치가 곧 걸음 모델 값
+// C1 블록 몸 (2.5등신 느낌, 키 약 1.48m): 큰 머리 상자 + 몸통 상자 + 팔·다리 두 마디 + 발.
+// 발 위치는 걸음 모델(실제 보폭) 그대로 → 짧은 다리가 모자라면 다리 블록이 그만큼 늘어난다(발 미끄러짐 0).
 export const RUNNER = {
-  bodyRadiusM: 0.27,
-  bodyMidM: 0.75, // 캡슐 가운데 원기둥 길이
-  hipHeightM: 0.24, // 캡슐 아래 끝 높이 (발과 너무 떨어지면 떠 보임)
-  footSize: [0.15, 0.09, 0.27], // 폭·높이·길이
-  footSpreadM: 0.13, // 몸 가운데에서 좌우로
-  shoulderHeightM: 1.02,
-  shoulderSpreadM: 0.33,
-  upperArmM: 0.28,
-  forearmM: 0.26,
-  armThickM: 0.09,
-  bodyColor: 0xff8a3d,
-  limbColor: 0x2f3e5c,
+  hipHeightM: 0.6, // 엉덩이 관절 높이(선 자세, 무릎 살짝 굽음) = 몸통 그룹 원점
+  torsoSize: [0.4, 0.38, 0.26], // 폭·높이·두께 (엉덩이에서 위로)
+  neckM: 0.02,
+  headSize: [0.54, 0.5, 0.48], // 폭·높이·두께
+  footSize: [0.15, 0.09, 0.26], // 폭·높이·길이
+  footSpreadM: 0.1, // 몸 가운데에서 좌우로 (다리도 같은 자리)
+  ankleM: 0.07, // 발바닥 → 발목 높이
+  ankleBackM: 0.04, // 발목은 발 가운데보다 조금 뒤(+z)
+  thighM: 0.27,
+  shinM: 0.27,
+  legThickM: 0.14,
+  shoulderHeightM: 0.33, // 몸통 그룹 안 높이 (엉덩이 위)
+  shoulderSpreadM: 0.26,
+  upperArmM: 0.2,
+  forearmM: 0.19,
+  armThickM: 0.11,
+  bodyColor: 0xff8a3d, // 내 윗옷 (친구는 사람마다 색)
+  skinColor: 0xffd2a8,
+  hairColor: 0x7a5238, // 기본 머리카락 (C3에서 고르기)
+  pantsColor: 0x2f3e5c,
+  shoeColor: 0xf4f6fa,
   stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
 };
+/** 머리 꼭대기 높이 (선 자세) */
+export const RUNNER_TOP_M = RUNNER.hipHeightM + RUNNER.torsoSize[1] + RUNNER.neckM + RUNNER.headSize[1];
 /** 팔꿈치 굽힘(도) — 동작별 */
 export const ELBOW_BEND_DEG = { walk: 12, brisk: 90, run: 80 };
 
@@ -143,11 +156,11 @@ export const FRIENDS = {
   ghostOpacity: 0.28,
   ghostNearM: 1.2, // 카메라에서 이보다 가까운 친구는 (내 눈 시점 등) 희미하게
 };
-// 배번표: 캡슐 등에 붙임 (ideas §12). 번호 자리에 닉네임(+숫자). 색 꾸미기는 나중(보상·꾸미기 단계)
+// 배번표: 몸통 등에 붙임 (ideas §12). 번호 자리에 닉네임(+숫자). 색 꾸미기는 나중(보상·꾸미기 단계)
 export const BIB = {
   widthM: 0.3,
   heightM: 0.22,
-  centerYM: 0.62, // 몸통 그룹 안 높이 (캡슐 아래 끝 = 0)
+  centerYM: 0.2, // 몸통 그룹 안 높이 (엉덩이 = 0, 몸통 등 가운데)
   texW: 256, // 배번표 한 장 그림 크기(px)
   texH: 188,
   atlasRows: 16, // 친구 배번표를 한 장에 모아 그리는 칸 수 (InstancedMesh 하나로 그리려고)
