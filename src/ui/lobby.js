@@ -76,6 +76,14 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
   let busy = false;
 
   /** 프로필을 저장하고 방에 들어감. 실패하면 이유를 보여 줌 */
+  /** 방 만들 때 고른 종류 */
+  let roomMode = 'distance';
+  const modeButtons = /** @type {HTMLButtonElement[]} */ ([...$('room-mode').querySelectorAll('button')]);
+  for (const b of modeButtons) b.addEventListener('click', () => {
+    roomMode = b.dataset.mode === 'group' ? 'group' : 'distance';
+    for (const x of modeButtons) x.setAttribute('aria-checked', String(x === b));
+  });
+
   async function enter(code, host) {
     if (busy) return;
     onUserGesture();
@@ -86,7 +94,7 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
     for (const b of actionButtons) b.disabled = true;
     error.textContent = '연결하는 중…';
     try {
-      await session.join(code, r.profile, host);
+      await session.join(code, r.profile, host, roomMode);
       error.textContent = '';
       overlay.hide();
     } catch (err) {
@@ -145,6 +153,7 @@ export function createLobby({ profiles, session, onProfile, onUserGesture }) {
 
   function renderRoom() {
     $('room-code').textContent = session.code || '----';
+    $('room-mode-text').textContent = session.mode === 'group' ? '그룹: 속도가 달라도 나란히 달려요' : '실제 거리로 같이 달려요';
     const list = $('room-members');
     list.replaceChildren(...session.members.map((m) => {
       const li = document.createElement('li');

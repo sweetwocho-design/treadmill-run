@@ -29,7 +29,7 @@ export function createSupabaseTransport({ url, key }) {
     const list = [];
     for (const metas of Object.values(state)) {
       const m = /** @type {any} */ (metas[metas.length - 1]);
-      if (m?.id) list.push({ id: m.id, nickname: m.nickname, bib: m.bib, color: m.color, host: !!m.host, ready: !!m.ready });
+      if (m?.id) list.push({ id: m.id, nickname: m.nickname, bib: m.bib, color: m.color, host: !!m.host, ready: !!m.ready, mode: m.mode === 'group' ? 'group' : undefined });
     }
     return list.sort((a, b) => a.id.localeCompare(b.id));
   }

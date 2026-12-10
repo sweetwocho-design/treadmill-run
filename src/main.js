@@ -7,6 +7,8 @@ import { createRunner } from './scene/runner.js';
 import { createRemoteRunners, HEAD_Y } from './scene/remote-runners.js';
 import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
+import { createGroupProgress } from './ui/group-progress.js';
+import { toGroupViews } from './sim/group-mode.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { kcalPerMin } from './sim/calories.js';
@@ -38,6 +40,7 @@ const SPEED_STORAGE_KEY = 'treadmill-run.speedKmh';
 const CADENCE_STORAGE_KEY = 'treadmill-run.targetSpm';
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
+const debugGroup = debug && params.has('group'); // ?group=1 가짜 친구로 그룹 모드 확인
 
 // ── 3D
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'));
@@ -53,6 +56,9 @@ const remoteRunners = createRemoteRunners(scene);
 const passDetector = createPassDetector();
 const passBubbles = createPassBubbles(/** @type {HTMLElement} */ (document.getElementById('pass-bubbles')));
 let passCount = 0;
+const groupProgress = createGroupProgress(/** @type {HTMLOListElement} */ (document.getElementById('group-progress')));
+/** @type {any[]} */
+const groupViews = [];
 let lastPassKind = '';
 const friends = createFriends();
 // 디버그: ?friends=N 가짜 친구 (같이 달리기 화면 확인·테스트용)
@@ -227,10 +233,14 @@ renderer.setAnimationLoop((nowMs) => {
     dtSec: animDtSec,
     userHeightM: heightM(),
   });
-  const friendViews = friends.update(nowSec);
+  const realViews = friends.update(nowSec);
+  // A6 그룹 모드: 속도가 달라도 모두 내 자리에 나란히, 각자 목표 대비 %만 (지나칠 일이 없으니 자동 응원도 꺼짐)
+  const groupMode = debugGroup || (room.joined && room.mode === 'group');
+  const friendViews = groupMode ? toGroupViews(realViews, distanceM, groupViews) : realViews;
+  groupProgress.update(groupMode, distanceM, friendViews, nowSec);
   remoteRunners.update(friendViews, distanceM, animDtSec, camera, RUNNER_LANE_X, runner.group.visible);
   // 지나칠 때 자동 응원: 앞지른 사람은 파이팅, 추월당한 사람은 박수 (각자 계산, 서버 메시지 없음)
-  for (const e of passDetector.update(friendViews, distanceM, nowSec, run.running)) {
+  for (const e of passDetector.update(friendViews, distanceM, nowSec, run.running && !groupMode)) {
     const iPassed = e.kind === 'iPassed';
     runner.gesture(iPassed ? 'fight' : 'clap');
     remoteRunners.gesture(e.id, iPassed ? 'clap' : 'fight');
@@ -264,7 +274,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

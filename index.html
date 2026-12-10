@@ -127,6 +127,10 @@
       <canvas id="bib-preview" class="bib-preview" aria-label="내 배번표 미리보기"></canvas>
       <label class="field"><span>닉네임</span><input id="input-nickname" type="text" maxlength="8" autocomplete="nickname" enterkeyhint="next" /></label>
       <label class="field"><span>배번표 번호</span><input id="input-bib" type="text" inputmode="numeric" maxlength="4" placeholder="비우면 자동" /></label>
+      <div id="room-mode" class="segmented" role="radiogroup" aria-label="방 종류">
+        <button class="seg" type="button" role="radio" data-mode="distance" aria-checked="true">실제 거리</button>
+        <button class="seg" type="button" role="radio" data-mode="group" aria-checked="false">그룹(나란히)</button>
+      </div>
       <button id="btn-room-create" class="btn wide" type="button">방 만들기</button>
       <div class="join-row">
         <input id="input-room-code" type="text" maxlength="4" placeholder="코드 4자리" autocapitalize="characters" autocomplete="off" aria-label="방 코드" />
@@ -139,6 +143,7 @@
     <!-- 대기실: 방 코드·들어온 사람·출발 (출발 전에만) -->
     <section id="room-panel" class="room-panel" aria-label="같이 달리기 방" hidden>
       <div class="room-code-row"><span class="label">방 코드</span><b id="room-code">----</b></div>
+      <div id="room-mode-text" class="room-hint"></div>
       <small class="room-hint">친구에게 코드를 알려 주세요</small>
       <ul id="room-members" class="room-members"></ul>
       <button id="btn-room-speed" class="room-speed" type="button" aria-label="속도 숫자판 열기"><span class="label">내 시작 속도</span><b id="room-speed">8.0</b><small>km/h</small></button>
@@ -152,6 +157,7 @@
     <div id="cheer-picker" class="cheer-picker" role="group" aria-label="응원 고르기" hidden></div>
     <!-- 지나칠 때 머리 위 말풍선 -->
     <div id="pass-bubbles" class="pass-bubbles" aria-hidden="true"></div>
+    <ol id="group-progress" class="group-progress" aria-label="그룹 진행률" hidden></ol>
     <!-- 받은 응원: 오른쪽에서 작게 떠올랐다 사라짐 -->
     <div id="cheer-floats" class="cheer-floats" role="status" aria-live="polite"></div>
     <!-- 같이 출발 카운트다운 -->

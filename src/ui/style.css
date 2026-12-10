@@ -492,3 +492,11 @@ body.speed-pad-open .chip, body.speed-pad-open .cheer-picker { visibility: hidde
   75% { opacity: 1; margin-top: -6px; }
   100% { opacity: 0; margin-top: -14px; }
 }
+
+/* A6 그룹 모드 진행률: 화면 왼쪽 가장자리에 작게 (달리는 중 방해 안 되게) */
+.group-progress { position: fixed; left: 10px; top: calc(var(--safe-top) + 318px); z-index: 3; margin: 0; padding: 6px 10px; list-style: none;
+  background: var(--panel); border-radius: 14px; pointer-events: none; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.group-progress[hidden] { display: none; }
+.group-progress li { display: flex; justify-content: space-between; gap: 12px; line-height: 1.5; }
+.group-progress li.me { color: #ffd2b3; }
+#room-mode { margin-top: 8px; }

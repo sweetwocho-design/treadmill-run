@@ -37,6 +37,8 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
   let isHost = false;
   /** @type {number | null} */
   let startAt = null;
+  /** 내가 방장일 때 고른 방 모드 */
+  let myMode = 'distance';
   let seq = 0;
   let nextSendSec = 0;
   let lastPhase = '';
@@ -84,6 +86,11 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
     /** 시계 차이(ms, 상대 - 나). 테스트·디버그용 */
     clockOffsetMs(id) { return clocks.get(id)?.offsetMs ?? null; },
     /** 출발을 누를 수 있는가: 방장, 또는 방장이 나갔으면 누구나 */
+    /** 방 모드: 방장이 고른 것(방장 정보에 실려 옴). 'distance' = 실제 거리, 'group' = 모두 나란히 */
+    get mode() {
+      if (isHost) return myMode;
+      return members.find((m) => m.host)?.mode === 'group' ? 'group' : 'distance';
+    },
     get canStart() { return joined && startAt === null && (isHost || !members.some((m) => m.host)); },
     /** 화면을 다시 그릴 때 (멤버·출발 예약이 바뀌면) */
     onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
@@ -91,12 +98,14 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
     /**
      * 실패하면(인터넷·로그인 문제) 원래대로 되돌리고 오류를 던진다.
      * @param {string} roomCode @param {{ nickname: string, bib: string }} profile @param {boolean} host
+     * @param {'distance' | 'group'} [mode] 방장만 의미 있음
      */
-    async join(roomCode, profile, host) {
+    async join(roomCode, profile, host, mode = 'distance') {
       try {
         await transport.ready?.(); // 로그인이 끝나야 내 id(selfId)를 안다
         code = roomCode;
         isHost = host;
+        myMode = host && mode === 'group' ? 'group' : 'distance';
         unsubs.push(transport.onMembers((list) => {
           const newcomers = list.filter((m) => m.id !== transport.selfId && !members.some((o) => o.id === m.id));
           const added = newcomers.length > 0;
@@ -128,7 +137,7 @@ export function createRoomSession({ transport, friends, getMyState, onGo, onChee
           clocks.set(from, c);
           if (c.samples < CLOCK_SYNC.samples) ping(from);
         }));
-        await transport.join(roomCode, { id: transport.selfId, nickname: profile.nickname, bib: profile.bib, color: colorForId(transport.selfId), host });
+        await transport.join(roomCode, { id: transport.selfId, nickname: profile.nickname, bib: profile.bib, color: colorForId(transport.selfId), host, ...(host ? { mode: myMode } : {}) });
         joined = true;
         sendState();
         emit();
