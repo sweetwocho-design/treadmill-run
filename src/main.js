@@ -9,7 +9,7 @@ import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
 import { createGroupProgress } from './ui/group-progress.js';
 import { toGroupViews } from './sim/group-mode.js';
-import { createHeartZoneTracker, maxHrFromAge } from './sim/heart-zones.js';
+import { createHeartZoneTracker, effectiveMaxHr } from './sim/heart-zones.js';
 import { createBleHeartSource, createFakeHeartSource } from './platform/heart-ble.js';
 import { createHeartPanel } from './ui/heart-panel.js';
 import { createHeartBadge } from './ui/heart-badge.js';
@@ -93,7 +93,8 @@ cadenceTarget.onChange((spm) => {
 });
 
 // ── 워치 심박 (B2): 연결은 설정 안 버튼으로. 단계 화면 표시는 B3, 친구에게 보이기는 B4
-const heartZones = createHeartZoneTracker({ maxHr: maxHrFromAge() }); // 나이·성별 입력은 B3
+const heartZones = createHeartZoneTracker({ maxHr: effectiveMaxHr(settings.get()).bpm });
+settings.onChange((s) => heartZones.setMaxHr(effectiveMaxHr(s).bpm)); // 나이·성별·최대심박을 바꾸면 단계 바로 다시 계산
 /** @type {ReturnType<typeof createHeartPanel>} */
 let heartPanel;
 const heartEvents = {
@@ -305,7 +306,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, heartBadge: heartBadge.text, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, maxHr: heartZones.maxHr, heartBadge: heartBadge.text, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

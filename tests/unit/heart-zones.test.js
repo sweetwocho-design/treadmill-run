@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { maxHrFromAge, zoneOf, createHeartZoneTracker } from '../../src/sim/heart-zones.js';
+import { maxHrFromAge, zoneOf, createHeartZoneTracker, effectiveMaxHr } from '../../src/sim/heart-zones.js';
 
 describe('최대심박 공식', () => {
   it('남성·기본 208 − 0.7×나이, 여성 206 − 0.88×나이', () => {
@@ -86,5 +86,18 @@ describe('단계 추적 (10초 평균, 5초 유지해야 바뀜)', () => {
     t.setMaxHr(170); // 88%
     expect(t.zone).toBe(4);
     expect(t.maxHr).toBe(170);
+  });
+});
+
+describe('실제로 쓸 최대심박 (B3-2)', () => {
+  it('나이를 안 넣으면 35살 공식(184), 자동', () => {
+    expect(effectiveMaxHr({ ageYears: 0, sex: 'none', maxHrBpm: 0 })).toEqual({ bpm: 184, auto: true });
+  });
+  it('나이·성별을 넣으면 그 공식', () => {
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'male', maxHrBpm: 0 })).toEqual({ bpm: 173, auto: true });
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 0 })).toEqual({ bpm: 162, auto: true });
+  });
+  it('직접 넣은 최대심박이 있으면 그것이 우선', () => {
+    expect(effectiveMaxHr({ ageYears: 50, sex: 'female', maxHrBpm: 190 })).toEqual({ bpm: 190, auto: false });
   });
 });

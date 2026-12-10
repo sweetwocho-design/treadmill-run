@@ -63,3 +63,51 @@ test('워치를 이으면 위쪽에 심박 단계가 작게 보이고, 안 이�
   await page.screenshot({ path: 'tests/e2e/screenshots/b3-heart-badge-big.png' });
   expect(errors).toEqual([]);
 });
+
+// B3-2 나이·성별·최대심박: 바꾸면 최대심박과 단계가 바로 따라오고, 새로고침해도 유지
+test('설정에서 나이·성별을 넣으면 최대심박이 바뀌고, 직접 넣었다가 자동으로 되돌릴 수 있다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug=1&hr=150');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  await page.locator('#btn-settings').click();
+  await expect(page.locator('#age-value')).toHaveText('—');
+  await expect(page.locator('#maxhr-value')).toHaveText('184');
+  await expect(page.locator('#maxhr-hint')).toHaveText('35살 기준 자동');
+  await page.locator('#btn-heart').click();
+  await page.locator('#btn-age-plus').click(); // 첫 누름은 35살
+  await expect(page.locator('#age-value')).toHaveText('35');
+  for (let i = 0; i < 15; i++) await page.locator('#btn-age-plus').click();
+  await expect(page.locator('#age-value')).toHaveText('50');
+  await expect(page.locator('#maxhr-value')).toHaveText('173'); // 208 − 0.7×50
+  await page.locator('.seg[data-sex="female"]').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('162'); // 206 − 0.88×50
+  await expect(page.locator('#maxhr-hint')).toHaveText('나이로 자동');
+  await expect(page.locator('#btn-maxhr-auto')).toBeHidden();
+  await page.waitForFunction(() => window.__game.maxHr === 162 && window.__game.heartZone === 5); // 150/162 = 93% → 최대
+  await page.locator('#btn-age-minus').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/e2e/screenshots/b3-2-settings-age.png' });
+
+  // 직접 넣기 → 자동으로 되돌리기
+  await page.locator('#btn-maxhr-plus').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('163');
+  await expect(page.locator('#maxhr-hint')).toHaveText('직접 넣음');
+  await expect(page.locator('#btn-maxhr-auto')).toBeVisible();
+  for (let i = 0; i < 27; i++) await page.locator('#btn-maxhr-plus').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('190');
+  await page.waitForFunction(() => window.__game.maxHr === 190 && window.__game.heartZone === 3); // 150/190 = 79% → 유산소(3)
+  await page.locator('#btn-maxhr-auto').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('162');
+  await expect(page.locator('#btn-maxhr-auto')).toBeHidden();
+
+  // 새로고침해도 나이·성별 유지
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.renderCount > 5 && window.__game.maxHr === 162);
+  await page.locator('#btn-settings').click();
+  await expect(page.locator('#age-value')).toHaveText('50');
+  await expect(page.locator('.seg[data-sex="female"]')).toHaveAttribute('aria-checked', 'true');
+  // 고른 성별을 다시 누르면 고르지 않음 → 남성·기본 공식
+  await page.locator('.seg[data-sex="female"]').click();
+  await expect(page.locator('#maxhr-value')).toHaveText('173');
+  expect(errors).toEqual([]);
+});

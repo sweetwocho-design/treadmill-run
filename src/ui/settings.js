@@ -1,4 +1,5 @@
-import { WEIGHT_KG } from '../config.js';
+import { AGE_YEARS, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
+import { effectiveMaxHr } from '../sim/heart-zones.js';
 import { holdToRepeat } from './controls.js';
 import { createOverlay } from './overlays.js';
 
@@ -34,6 +35,28 @@ export function createSettingsScreen(settings) {
     }
     return nudge('weightKg', 1);
   });
+  // 나이: 몸무게처럼 입력 안 함(—)에서 +를 누르면 35살부터, 10살에서 −를 누르면 다시 입력 안 함
+  holdToRepeat($('btn-age-minus'), () => settings.get().ageYears > 0 && nudge('ageYears', -1));
+  holdToRepeat($('btn-age-plus'), () => {
+    if (settings.get().ageYears === 0) {
+      settings.set({ ageYears: AGE_YEARS.firstPick });
+      return false;
+    }
+    return nudge('ageYears', 1);
+  });
+  const sexButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-sex]'));
+  // 이미 고른 걸 다시 누르면 고르지 않음으로 (꼭 밝히지 않아도 되게)
+  for (const b of sexButtons) b.addEventListener('click', () => settings.set({ sex: settings.get().sex === b.dataset.sex ? 'none' : b.dataset.sex }));
+  // 최대심박: 자동 값에서 ±를 누르면 그 값부터 직접 입력으로 바뀜
+  const nudgeMaxHr = (delta) => {
+    const s = settings.get();
+    const before = effectiveMaxHr(s).bpm;
+    settings.set({ maxHrBpm: Math.min(MAX_HR_BPM.max, Math.max(MAX_HR_BPM.min, before + delta)) });
+    return settings.get().maxHrBpm !== before;
+  };
+  holdToRepeat($('btn-maxhr-minus'), () => nudgeMaxHr(-1));
+  holdToRepeat($('btn-maxhr-plus'), () => nudgeMaxHr(1));
+  $('btn-maxhr-auto').addEventListener('click', () => settings.set({ maxHrBpm: 0 }));
   holdToRepeat($('btn-volume-minus'), () => nudge('volume', -VOLUME_STEP));
   holdToRepeat($('btn-volume-plus'), () => nudge('volume', VOLUME_STEP));
 
@@ -56,6 +79,14 @@ export function createSettingsScreen(settings) {
     $('volume-value').textContent = String(s.volume);
     $('weight-value').textContent = s.weightKg > 0 ? String(s.weightKg) : '—';
     $('weight-unit').hidden = s.weightKg === 0;
+    $('age-value').textContent = s.ageYears > 0 ? String(s.ageYears) : '—';
+    $('age-unit').hidden = s.ageYears === 0;
+    $('age-hint').hidden = s.ageYears > 0;
+    for (const b of sexButtons) b.setAttribute('aria-checked', String(b.dataset.sex === s.sex));
+    const maxHr = effectiveMaxHr(s);
+    $('maxhr-value').textContent = String(maxHr.bpm);
+    $('maxhr-hint').textContent = maxHr.auto ? (s.ageYears > 0 ? '나이로 자동' : '35살 기준 자동') : '직접 넣음';
+    $('btn-maxhr-auto').hidden = maxHr.auto;
     for (const [id, key] of Object.entries(toggles)) {
       $(id).setAttribute('aria-pressed', String(s[key]));
       $(id).textContent = s[key] ? '켬' : '끔';

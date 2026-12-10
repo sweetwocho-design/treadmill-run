@@ -57,6 +57,8 @@ export const REF_HEIGHT_M = 1.70; // 케이던스표 기준 키
 export const DEFAULT_HEIGHT_M = 1.70;
 export const HEIGHT_CM = { min: 140, max: 210, default: 170 }; // 설정 화면에서 고르는 키
 export const WEIGHT_KG = { min: 30, max: 200, firstPick: 60 }; // 칼로리용(선택). 0 = 입력 안 함
+export const AGE_YEARS = { min: 10, max: 90, firstPick: 35 }; // 최대심박 공식용(선택). 0 = 입력 안 함 → 35살 기준
+export const MAX_HR_BPM = { min: 120, max: 230 }; // 최대심박 직접 입력. 0 = 자동(나이·성별 공식)
 /** [속도 km/h, 케이던스 spm] — 키 170cm 기준, 사이는 선형 보간. 걸음 길이가 속도에 단조 증가하도록 맞춤 */
 export const CADENCE_TABLE = [
   [3, 100], [5, 118], [6.5, 138], // 걷기 → 빠른 걸음

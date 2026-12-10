@@ -10,6 +10,16 @@ export function maxHrFromAge(age = HEART.defaultAge, sex) {
   return Math.round(sex === 'female' ? 206 - 0.88 * a : 208 - 0.7 * a);
 }
 
+/**
+ * 설정값 → 실제로 쓸 최대심박. 직접 넣은 값(> 0)이 있으면 그것, 없으면 나이·성별 공식(나이 0 = 35살)
+ * @param {{ ageYears?: number, sex?: string, maxHrBpm?: number }} s
+ * @returns {{ bpm: number, auto: boolean }}
+ */
+export function effectiveMaxHr(s) {
+  if (s.maxHrBpm && s.maxHrBpm > 0) return { bpm: s.maxHrBpm, auto: false };
+  return { bpm: maxHrFromAge(s.ageYears && s.ageYears > 0 ? s.ageYears : HEART.defaultAge, s.sex), auto: true };
+}
+
 /** 심박 → 단계(0~5). 0 = 50% 미만(준비) @param {number} bpm @param {number} maxHr */
 export function zoneOf(bpm, maxHr) {
   if (!(bpm > 0) || !(maxHr > 0)) return 0;

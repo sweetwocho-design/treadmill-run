@@ -47,7 +47,7 @@ describe('설정 항목: 키·발소리·음량·디버그 표시', () => {
 
   it('기본값: 키 170cm, 발소리 켬, 음량 60, 디버그 표시 끔', () => {
     expect(createSettingsStore(storage).get()).toEqual({
-      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact',
+      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0,
     });
   });
 
@@ -107,5 +107,43 @@ describe('설정 항목: 시점', () => {
     expect(createSettingsStore(storage).get().cameraView).toBe('eye');
     store.set({ cameraView: 'drone' });
     expect(store.get().cameraView).toBe('eye');
+  });
+});
+
+describe('설정 항목: 나이·성별·최대심박 (B3-2)', () => {
+  let storage;
+  beforeEach(() => { storage = memoryStorage(); });
+
+  it('기본은 나이 입력 안 함(0), 성별 고르지 않음, 최대심박 자동(0)', () => {
+    const s = createSettingsStore(storage).get();
+    expect([s.ageYears, s.sex, s.maxHrBpm]).toEqual([0, 'none', 0]);
+  });
+
+  it('나이는 10~90, 10 아래면 입력 안 함', () => {
+    const store = createSettingsStore(storage);
+    store.set({ ageYears: 41.6 });
+    expect(store.get().ageYears).toBe(42);
+    store.set({ ageYears: 120 });
+    expect(store.get().ageYears).toBe(90);
+    store.set({ ageYears: 9 });
+    expect(store.get().ageYears).toBe(0);
+  });
+
+  it('성별은 none·male·female만', () => {
+    const store = createSettingsStore(storage);
+    store.set({ sex: 'female' });
+    expect(createSettingsStore(storage).get().sex).toBe('female');
+    store.set({ sex: 'x' });
+    expect(store.get().sex).toBe('female');
+  });
+
+  it('최대심박은 120~230, 120 아래면 자동(0)', () => {
+    const store = createSettingsStore(storage);
+    store.set({ maxHrBpm: 191 });
+    expect(store.get().maxHrBpm).toBe(191);
+    store.set({ maxHrBpm: 260 });
+    expect(store.get().maxHrBpm).toBe(230);
+    store.set({ maxHrBpm: 100 });
+    expect(store.get().maxHrBpm).toBe(0);
   });
 });

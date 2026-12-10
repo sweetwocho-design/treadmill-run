@@ -82,6 +82,31 @@
           <span class="heart-label">블루투스 심박계<small id="heart-status" class="heart-status">연결 안 됨</small></span>
           <button id="btn-heart" class="toggle" type="button" aria-pressed="false">연결</button>
         </div>
+        <!-- B3-2 심박 단계를 내 몸에 맞추기: 나이·성별 → 최대심박 공식, 알면 직접 -->
+        <div class="setting">
+          <span class="heart-label">나이<small id="age-hint" class="heart-status">넣으면 심박 단계가 정확해져요</small></span>
+          <div class="stepper">
+            <button id="btn-age-minus" class="btn round small" type="button" aria-label="나이 1살 줄이기">−</button>
+            <b><span id="age-value">—</span><small id="age-unit" hidden>살</small></b>
+            <button id="btn-age-plus" class="btn round small" type="button" aria-label="나이 1살 늘리기">+</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span>성별</span>
+          <div class="segmented" role="radiogroup" aria-label="성별">
+            <button class="seg" type="button" role="radio" data-sex="male">남</button>
+            <button class="seg" type="button" role="radio" data-sex="female">여</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span class="heart-label">최대심박<small id="maxhr-hint" class="heart-status">35살 기준 자동</small></span>
+          <div class="stepper">
+            <button id="btn-maxhr-minus" class="btn round small" type="button" aria-label="최대심박 1 줄이기">−</button>
+            <b><span id="maxhr-value">184</span><small>bpm</small></b>
+            <button id="btn-maxhr-plus" class="btn round small" type="button" aria-label="최대심박 1 늘리기">+</button>
+          </div>
+        </div>
+        <button id="btn-maxhr-auto" class="link setting-link" type="button" hidden>최대심박을 다시 나이로 자동 계산</button>
         <div class="setting">
           <span>키</span>
           <div class="stepper">

@@ -536,6 +536,8 @@ body.speed-pad-open .heart-badge { visibility: hidden; }
 /* B2 워치 심박 연결 줄 (설정 맨 위) */
 .heart-label { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .heart-status { color: var(--muted); font-size: 15px; font-weight: 600; word-break: keep-all; }
+.heart-status[hidden] { display: none; }
+.setting-link { align-self: flex-end; font-size: 17px; }
 .heart-status b { color: #fff; font-size: 22px; font-variant-numeric: tabular-nums; }
 /* 설정 줄이 늘어 화면보다 길어지면 위아래로 밀어서 볼 수 있게 (넘칠 땐 위에서부터 보이게 safe center) */
 .overlay { overflow-y: auto; justify-content: safe center; }
