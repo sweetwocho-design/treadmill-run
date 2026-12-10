@@ -231,7 +231,7 @@ if (debug) window.__game = state;
 
 /** 1초마다: 유지된 심박이 지금 최대심박(자동일 때만)보다 높으면 배운 값으로 저장 → 단계가 바로 다시 계산됨 */
 function learnMaxHr(nowSec) {
-  const sustained = maxHrLearner.update(heartZones.avgBpm, nowSec, run.running);
+  const sustained = maxHrLearner.update(heartZones.holding ? null : heartZones.avgBpm, nowSec, run.running);
   const current = effectiveMaxHr(settings.get());
   if (sustained !== null && current.auto && sustained > current.bpm) settings.set({ learnedMaxHr: sustained });
 }

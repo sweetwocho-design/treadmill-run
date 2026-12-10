@@ -69,14 +69,31 @@ describe('단계 추적 (10초 평균, 5초 유지해야 바뀜)', () => {
     expect([before, 2, 3]).toContain(zones.at(-1));
   });
 
-  it('이상한 값(센서 오류)은 버리고, 10초 동안 아무 값도 없으면 null', () => {
+  it('이상한 값(센서 오류)은 버리고, 마지막 심박 뒤 20초 동안 아무 값도 없으면 null', () => {
     const t = createHeartZoneTracker({ maxHr: 200 });
     t.push(0, 0); t.push(300, 0); t.push(NaN, 0);
     expect(t.update(0)).toBe(null);
     t.push(120, 1);
     expect(t.update(1)).toBe(2);
-    expect(t.update(12)).toBe(null);
+    expect(t.update(20)).toBe(2); // 19초 빔: 아직 마지막 값
+    expect(t.update(21.5)).toBe(null);
     expect(t.avgBpm).toBe(null);
+    expect(t.holding).toBe(false);
+  });
+
+  it('5~15초 잠깐 끊기면 마지막 단계·평균을 그대로 보이고, 다시 오면 이어진다', () => {
+    const t = createHeartZoneTracker({ maxHr: 200 });
+    for (let s = 0; s <= 10; s++) { t.push(150, s); t.update(s); }
+    expect(t.zone).toBe(3);
+    expect(t.update(13)).toBe(3); // 3초 빔: 평균 구간에 값 남음
+    expect(t.holding).toBe(false);
+    expect(t.update(25)).toBe(3); // 15초 빔: 평균 구간은 비었지만 유지
+    expect(t.avgBpm).toBe(150);
+    expect(t.holding).toBe(true);
+    t.push(152, 26);
+    expect(t.update(26)).toBe(3);
+    expect(t.holding).toBe(false);
+    expect(t.avgBpm).toBe(152);
   });
 
   it('최대심박을 바꾸면 단계가 바로 다시 계산된다', () => {

@@ -171,3 +171,22 @@ test('공식보다 높은 심박이 유지되면 최대심박을 올리고, 새�
   await expect(page.locator('#maxhr-hint')).toHaveText('35살 기준 자동');
   expect(errors).toEqual([]);
 });
+
+// 2026-12-11 사용자 관찰: 워치 심박이 5~10초씩 자주 빔 → 마지막 심박 뒤 20초까지는 마지막 단계 유지, 그 뒤 "심박 끊김"
+test('심박이 잠깐 끊기면 마지막 단계를 그대로 보이고, 20초 넘게 안 오면 "심박 끊김"', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto('/?debug=1&hr=150');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  await page.locator('#btn-settings').click();
+  await page.locator('#btn-heart').click();
+  await expect(page.locator('#heart-status')).toContainText('bpm', { timeout: 5000 });
+  await page.locator('#btn-heart').click(); // 끊기: 더는 심박이 안 옴
+  const cutAt = Date.now();
+  await page.locator('#btn-settings-close').click();
+  await page.waitForTimeout(14000); // 14초 빔: 평균 구간(10초)은 비었지만 유지
+  await expect(page.locator('#heart-badge .zone-name')).toHaveText('무산소');
+  await page.screenshot({ path: 'tests/e2e/screenshots/heart-hold.png' });
+  await expect(page.locator('#heart-badge .zone-name')).toHaveText('심박 끊김', { timeout: 10000 });
+  expect(Date.now() - cutAt).toBeGreaterThan(19000);
+  await page.screenshot({ path: 'tests/e2e/screenshots/heart-lost.png' });
+});

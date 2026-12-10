@@ -57,10 +57,11 @@ export function zoneOf(bpm, maxHr) {
 
 /**
  * 들어오는 심박을 10초 평균 → 단계로. 새 단계는 5초 넘게 유지돼야 바뀐다.
- * 최근 10초에 값이 하나도 없으면 avgBpm·zone = null (끊김 처리는 연결 쪽에서).
- * @param {{ maxHr: number, avgSec?: number, holdSec?: number }} opts
+ * 최근 10초에 값이 없어도 마지막 심박 뒤 lostSec(20초)까지는 마지막 단계·평균을 그대로 둔다(holding = true).
+ * 그 뒤에야 avgBpm·zone = null (화면 "심박 끊김").
+ * @param {{ maxHr: number, avgSec?: number, holdSec?: number, lostSec?: number }} opts
  */
-export function createHeartZoneTracker({ maxHr, avgSec = HEART.avgSec, holdSec = HEART.holdSec }) {
+export function createHeartZoneTracker({ maxHr, avgSec = HEART.avgSec, holdSec = HEART.holdSec, lostSec = HEART.lostSec }) {
   /** @type {Array<[number, number]>} [초, bpm] */
   const samples = [];
   let max = maxHr;
@@ -68,11 +69,15 @@ export function createHeartZoneTracker({ maxHr, avgSec = HEART.avgSec, holdSec =
   /** @type {number | null} */ let avgBpm = null;
   /** @type {number | null} */ let candidate = null;
   let candidateSince = 0;
+  let lastSampleSec = -Infinity;
+  let holding = false;
 
   return {
     get zone() { return zone; },
     get avgBpm() { return avgBpm; },
     get maxHr() { return max; },
+    /** 새 심박이 잠깐 끊겨 마지막 값을 붙들고 있는 중 (자동 학습 등에는 쓰지 말 것) */
+    get holding() { return holding; },
     /** 설정에서 나이·최대심박이 바뀌면. 단계는 바로 다시 계산(사용자가 고른 값이니 기다리지 않음) */
     setMaxHr(v) {
       if (!(v > 0)) return;
@@ -83,11 +88,17 @@ export function createHeartZoneTracker({ maxHr, avgSec = HEART.avgSec, holdSec =
     push(bpm, tSec) {
       if (!Number.isFinite(bpm) || bpm < HEART.validBpm[0] || bpm > HEART.validBpm[1]) return;
       samples.push([tSec, bpm]);
+      lastSampleSec = tSec;
     },
     /** 매 프레임(또는 1초마다) @param {number} tSec */
     update(tSec) {
       while (samples.length && samples[0][0] < tSec - avgSec) samples.shift();
-      if (!samples.length) { avgBpm = null; zone = null; candidate = null; return zone; }
+      if (!samples.length) {
+        candidate = null;
+        if (avgBpm !== null && tSec - lastSampleSec < lostSec) { holding = true; return zone; } // 잠깐 빈 것: 마지막 값 유지
+        holding = false; avgBpm = null; zone = null; return zone;
+      }
+      holding = false;
       let sum = 0;
       for (const s of samples) sum += s[1];
       avgBpm = Math.round(sum / samples.length);
