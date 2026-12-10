@@ -12,6 +12,7 @@ import { toGroupViews } from './sim/group-mode.js';
 import { createHeartZoneTracker, maxHrFromAge } from './sim/heart-zones.js';
 import { createBleHeartSource, createFakeHeartSource } from './platform/heart-ble.js';
 import { createHeartPanel } from './ui/heart-panel.js';
+import { createHeartBadge } from './ui/heart-badge.js';
 import { createWatchLink } from './net/watch-link.js';
 import { createWatchPanel } from './ui/watch-panel.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
@@ -103,6 +104,7 @@ const fakeHr = debug && params.has('hr') ? Number(params.get('hr')) : NaN;
 const heartSource = Number.isFinite(fakeHr) ? createFakeHeartSource(fakeHr, heartEvents) : createBleHeartSource(heartEvents);
 heartPanel = createHeartPanel(heartSource);
 heartPanel.setState(heartSource.state);
+const heartBadge = createHeartBadge(/** @type {HTMLElement} */ (document.getElementById('heart-badge')));
 let heartNextUiSec = 0;
 
 // ── 화면 UI
@@ -242,7 +244,7 @@ renderer.setAnimationLoop((nowMs) => {
   heartZones.update(nowMs / 1000);
   if (!watchLink.listening && (watchLink.linked || settingsScreen.visible)) watchLink.start();
   watchLink.update();
-  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); }
+  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); heartBadge.update(heartZones.zone); }
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
@@ -303,7 +305,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, heartBadge: heartBadge.text, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

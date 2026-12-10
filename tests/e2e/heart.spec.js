@@ -33,3 +33,33 @@ test('블루투스가 없는 브라우저면 연결 버튼 대신 안내', async
   await expect(page.locator('#heart-status')).toContainText('안드로이드 크롬');
   await expect(page.locator('#btn-heart')).toBeHidden();
 });
+
+// B3 화면에 단계 표시: 워치를 이으면 숫자 줄 아래 오른쪽에 색 점 + 단계 이름, 안 이으면 안 보임
+test('워치를 이으면 위쪽에 심박 단계가 작게 보이고, 안 이으면 안 보인다', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug=1&hr=150');
+  await page.waitForFunction(() => window.__game?.renderCount > 5);
+  await expect(page.locator('#heart-badge')).toBeHidden();
+  await page.locator('#btn-settings').click();
+  await page.locator('#btn-heart').click();
+  await page.locator('#btn-settings-close').click();
+  await expect(page.locator('#heart-badge')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#heart-badge .zone-name')).toHaveText('무산소'); // 150 / 184 = 82%
+  await page.locator('#btn-start').click();
+  await page.waitForTimeout(1500);
+  // 숫자 줄과 겹치지 않고, 글씨가 너무 작지 않다
+  const hud = await page.locator('#hud').boundingBox();
+  const badge = await page.locator('#heart-badge').boundingBox();
+  expect(badge.y).toBeGreaterThanOrEqual(hud.y + hud.height);
+  const fontPx = await page.locator('#heart-badge').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontPx).toBeGreaterThanOrEqual(18);
+  await page.screenshot({ path: 'tests/e2e/screenshots/b3-heart-badge.png' });
+  // 크게 모드에서도 숫자와 안 겹침
+  await page.evaluate(() => document.body.classList.remove('hud-compact'));
+  const hudBig = await page.locator('#hud').boundingBox();
+  const badgeBig = await page.locator('#heart-badge').boundingBox();
+  expect(badgeBig.y).toBeGreaterThanOrEqual(hudBig.y + hudBig.height);
+  await page.screenshot({ path: 'tests/e2e/screenshots/b3-heart-badge-big.png' });
+  expect(errors).toEqual([]);
+});
