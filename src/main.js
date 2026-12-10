@@ -12,6 +12,8 @@ import { toGroupViews } from './sim/group-mode.js';
 import { createHeartZoneTracker, maxHrFromAge } from './sim/heart-zones.js';
 import { createBleHeartSource, createFakeHeartSource } from './platform/heart-ble.js';
 import { createHeartPanel } from './ui/heart-panel.js';
+import { createWatchLink } from './net/watch-link.js';
+import { createWatchPanel } from './ui/watch-panel.js';
 import { createFrameLimiter } from './sim/frame-limiter.js';
 import { createCadenceTarget } from './sim/cadence-target.js';
 import { kcalPerMin } from './sim/calories.js';
@@ -140,6 +142,13 @@ const supabaseConfig = { url: import.meta.env.VITE_SUPABASE_URL, key: import.met
 const netParam = params.get('net');
 const useSupabase = Boolean(supabaseConfig.url && supabaseConfig.key) && (netParam ? netParam === 'supabase' : import.meta.env.PROD);
 const transport = useSupabase ? createSupabaseTransport(supabaseConfig) : createFakeTransport();
+// W1 전용 워치 앱: 처음엔 설정을 열었을 때만 듣고, 한 번 받은 뒤로는 켜자마자 듣는다
+const watchLink = createWatchLink({
+  transport,
+  onBpm: (bpm) => heartZones.push(bpm, performance.now() / 1000),
+  onState: () => {},
+});
+const watchPanel = createWatchPanel(watchLink.code);
 const room = createRoomSession({
   transport,
   friends,
@@ -231,7 +240,9 @@ renderer.setAnimationLoop((nowMs) => {
   if (event === 'finished') finishRun();
   const countdownSec = room.update(); // 같이 출발 시각 확인·내 상태 보내기 (가로 화면이어도 계속)
   heartZones.update(nowMs / 1000);
-  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartZones.avgBpm, heartSource.state, heartSource.deviceName); }
+  if (!watchLink.listening && (watchLink.linked || settingsScreen.visible)) watchLink.start();
+  watchLink.update();
+  if (nowMs / 1000 >= heartNextUiSec) { heartNextUiSec = nowMs / 1000 + 1; heartPanel.setBpm(heartSource.state === 'connected' ? heartZones.avgBpm : null, heartSource.state, heartSource.deviceName); watchPanel.render(watchLink.state, watchLink.state === 'connected' ? heartZones.avgBpm : null); }
   if (orientation.landscape) return; // 가로로 눕히면 그리지 않음(발열 절약). 기록 시간은 계속
   gait.setTargetSpm(cadenceTarget.custom);
   gait.update(run.running ? speedKmh : 0, animDtSec);
@@ -292,7 +303,7 @@ renderer.setAnimationLoop((nowMs) => {
       triangles: renderer.info.render.triangles,
       friendsVisible: remoteRunners.visibleCount,
       friendsGhost: remoteRunners.ghostCount,
-      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
+      roomCode: room.code, roomMembers: room.members.length, cheers: footsteps.cheerCount, passCount, lastPassKind, heartState: heartSource.state, watchState: watchLink.state, watchCode: watchLink.code, heartBpm: heartZones.avgBpm, heartZone: heartZones.zone, groupMode, groupProgress: groupProgress.text, myGesture: runner.gestureKind, friendGesture: remoteRunners.gestureOf('debug-0'), passBubbles: passBubbles.count, cheerFloats: lobby.cheerFloatCount, rampKmh: ramp.kmh, runStartedAtMs, net: useSupabase ? 'supabase' : 'fake',
     });
     const inStance = gait.foot('left').inStance ? 1 : 0;
     state.footLog.push([runner.group.position.z + runner.leftFoot.position.z, inStance, distanceM, runner.body.position.y, runner.body.rotation.x]);

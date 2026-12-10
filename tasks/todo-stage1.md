@@ -89,3 +89,9 @@
 - [ ] **B4. 친구에게 단계 보이기** (S) — 위치 메시지에 단계(1~5)만 추가, 친구 배번표 옆 작은 색 점
 - [ ] **B5. 최대심박 자동 학습** (S) — 30초 이상 유지된 최고 심박이 공식보다 높으면 올림
 - 나중(다른 묶음): 단계별 표정·땀(C 아바타), 숨소리, 끝난 뒤 속도-심박 표(F)
+
+## B-워치. 전용 워치 앱 시험판 (2026-12-10 사용자 결정: Heart for Bluetooth 대신)
+- [x] **W0 도구 설치** — JDK 17(`%USERPROFILE%\dev\jdk17`), Android SDK(`%USERPROFILE%\dev\android-sdk`: platform-tools, android-36, build-tools 36.0.0). sdkmanager 대신 새 `android sdk` 명령
+- [x] **W1 게임 쪽 받기** — 설정 맨 위 "워치 앱 심박" + 워치 코드 6자리, 채널 `watch-hr-<코드>` 이벤트 `hr` {bpm}. 처음엔 설정 열 때만 듣고, 한 번 받으면 다음부터 바로 듣기. 실제 Supabase에서 REST→구독 확인(`scripts/check-watch-broadcast.mjs`)
+- [ ] **W2 워치 앱** — Kotlin + Compose for Wear OS, 코드 입력·시작·끝, Health Services 심박 → `POST {URL}/realtime/v1/api/broadcast/watch-hr-<코드>/events/hr` (apikey 헤더, 1초마다)
+- [ ] **W3 내 워치에 설치** — 사용자: 워치 개발자 모드 + 무선 디버깅 → adb install → ✅ 워치 버튼 → 게임에 심박

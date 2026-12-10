@@ -529,3 +529,6 @@ body.hud-compact .group-progress { top: calc(var(--safe-top) + 208px); }
 .heart-status b { color: #fff; font-size: 22px; font-variant-numeric: tabular-nums; }
 /* 설정 줄이 늘어 화면보다 길어지면 위아래로 밀어서 볼 수 있게 (넘칠 땐 위에서부터 보이게 safe center) */
 .overlay { overflow-y: auto; justify-content: safe center; }
+
+/* W1 워치 앱 코드: 워치에 옮겨 적기 쉽게 크게 */
+.watch-code { font-size: 30px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }

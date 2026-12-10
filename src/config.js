@@ -208,3 +208,7 @@ export const HEART = {
   validBpm: [30, 240], // 이 밖의 값은 센서 오류로 보고 버림
   defaultAge: 35, // 나이를 안 넣었을 때
 };
+// 전용 워치 앱 (W1)
+export const WATCH = {
+  staleSec: 10, // 이만큼 심박이 안 오면 "워치에서 시작을 눌러요"로 돌아감
+};

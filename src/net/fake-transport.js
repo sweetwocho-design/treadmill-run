@@ -116,5 +116,11 @@ export function createFakeTransport(opts = {}) {
       memberListeners.add(cb);
       return () => memberListeners.delete(cb);
     },
+    /** 테스트에선 new BroadcastChannel(topic).postMessage({ event, payload })로 보낸다 */
+    async listen(topic, event, cb) {
+      const ch = channelFactory(topic);
+      ch.onmessage = (ev) => { if (ev.data?.event === event) cb(ev.data.payload); };
+      return () => ch.close();
+    },
   };
 }

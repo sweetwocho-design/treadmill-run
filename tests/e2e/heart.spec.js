@@ -7,7 +7,7 @@ test('설정 → 워치 심박 연결 → 심박 숫자가 보이고 단계가 �
   await page.goto('/?debug=1&hr=150');
   await page.waitForFunction(() => window.__game?.renderCount > 5);
   await page.locator('#btn-settings').click();
-  await expect(page.locator('#heart-status')).toContainText('연결 안 됨');
+  await expect(page.locator('#heart-status')).toContainText('가민');
   await page.locator('#btn-heart').click();
   await expect(page.locator('#btn-heart')).toHaveText('끊기');
   await expect(page.locator('#heart-status')).toContainText('bpm', { timeout: 5000 });
@@ -22,7 +22,7 @@ test('설정 → 워치 심박 연결 → 심박 숫자가 보이고 단계가 �
   await expect(page.locator('#settings-title')).toHaveCount(1);
   await page.locator('#btn-heart').click();
   await expect(page.locator('#btn-heart')).toHaveText('연결');
-  await expect(page.locator('#heart-status')).toContainText('연결 안 됨');
+  await expect(page.locator('#heart-status')).toContainText('가민');
   expect(errors).toEqual([]);
 });
 

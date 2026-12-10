@@ -115,5 +115,14 @@ export function createSupabaseTransport({ url, key }) {
       memberListeners.add(cb);
       return () => memberListeners.delete(cb);
     },
+
+    /** 워치 앱은 REST(POST /realtime/v1/api/broadcast/{topic}/events/{event})로 보내고, 여기선 그 채널을 듣는다 */
+    async listen(topic, event, cb) {
+      await this.ready();
+      const c = /** @type {NonNullable<typeof client>} */ (client);
+      const ch = c.channel(topic).on('broadcast', { event }, ({ payload }) => cb(payload));
+      ch.subscribe(); // 끊기면 supabase-js가 다시 붙음
+      return () => { c.removeChannel(ch); };
+    },
   };
 }

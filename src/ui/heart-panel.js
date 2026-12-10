@@ -1,7 +1,7 @@
 // B2 설정 안의 "워치 심박" 줄: 연결/끊기 버튼과 상태(연결되면 지금 심박 숫자). 화면 위쪽 단계 표시는 B3.
 const STATUS = {
   unsupported: '이 기기에선 안 돼요 (안드로이드 크롬 필요)',
-  idle: '연결 안 됨 · 워치에서 Heart for Bluetooth를 먼저 켜요',
+  idle: '가민 심박 송출·가슴 심박계 등',
   connecting: '연결하는 중…',
   reconnecting: '끊겼어요 · 다시 연결하는 중…',
   error: '연결 못 했어요 · 워치 앱이 켜져 있는지 확인해 주세요',
