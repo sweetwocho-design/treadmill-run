@@ -94,4 +94,4 @@
 - [x] **W0 도구 설치** — JDK 17(`%USERPROFILE%\dev\jdk17`), Android SDK(`%USERPROFILE%\dev\android-sdk`: platform-tools, android-36, build-tools 36.0.0). sdkmanager 대신 새 `android sdk` 명령
 - [x] **W1 게임 쪽 받기** — 설정 맨 위 "워치 앱 심박" + 워치 코드 6자리, 채널 `watch-hr-<코드>` 이벤트 `hr` {bpm}. 처음엔 설정 열 때만 듣고, 한 번 받으면 다음부터 바로 듣기. 실제 Supabase에서 REST→구독 확인(`scripts/check-watch-broadcast.mjs`)
 - [x] **W2 워치 앱** (`watch-app/`, AGP 9.5.3·Gradle 9.9.3·compileSdk 36, 빌드: `watch-app\gradlew assembleDebug`) — Kotlin + Compose for Wear OS, 코드 입력·시작·끝, Health Services 심박 → `POST {URL}/realtime/v1/api/broadcast/watch-hr-<코드>/events/hr` (apikey 헤더, 1초마다)
-- [x] **W3 내 워치에 설치** (2026-12-10 사용자 확인: 워치 앱 시작 → 게임에 심박 들어옴) — 갤럭시워치(SM-L325N) 무선 디버깅 `adb pair` → `adb connect` → `adb install -r`. 빌드는 경로의 한글 때문에 `subst W: <treadmill-run>` 후 `W:watch-appgradlew.bat assembleDebug` (앱이 `../.env`를 읽으므로 게임 폴더 전체를 연결)
+- [x] **W3 내 워치에 설치** (2026-12-10 사용자 확인: 워치 앱 시작 → 게임에 심박 들어옴) — 갤럭시워치(SM-L325N) 무선 디버깅 `adb pair` → `adb connect` → `adb install -r`. 빌드는 경로의 한글 때문에 `subst W: <treadmill-run>` 후 `W:/watch-app/gradlew.bat assembleDebug` (앱이 `../.env`를 읽으므로 게임 폴더 전체를 연결)
