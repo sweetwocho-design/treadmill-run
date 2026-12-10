@@ -29,24 +29,25 @@ test('흔들림 켜면 카메라가 약하게(≤1.5cm) 흔들리고, 끄면 0',
   expect(on).toBeGreaterThan(0.005);
   expect(on).toBeLessThanOrEqual(0.0151);
 
-  await page.locator('#btn-shake').click();
-  await expect(page.locator('#btn-shake')).toHaveAttribute('aria-pressed', 'false');
-  await page.waitForTimeout(100);
+  // 달리는 중엔 설정 버튼이 숨겨지므로, 설정에 '끔'을 저장하고 다시 연다
+  await page.evaluate(() => localStorage.setItem('treadmill-run.settings', JSON.stringify({ cameraShake: false })));
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.renderCount > 30);
   expect(await cameraYRange(page)).toBe(0);
 });
 
 test('흔들림 끔은 새로고침 후에도 유지되고 다시 켤 수 있다', async ({ page }) => {
   await page.goto('/');
-  const btn = page.locator('#btn-shake');
-  await expect(btn).toHaveText('흔들림 켬');
+  const btn = page.locator('#toggle-shake');
+  await page.locator('#btn-settings').click();
+  await expect(btn).toHaveText('켬');
   await btn.click();
-  await expect(btn).toHaveText('흔들림 끔');
+  await expect(btn).toHaveText('끔');
   await page.reload();
-  await expect(btn).toHaveText('흔들림 끔');
+  await page.locator('#btn-settings').click();
+  await expect(btn).toHaveText('끔');
   await expect(btn).toHaveAttribute('aria-pressed', 'false');
   await btn.click();
-  await expect(btn).toHaveText('흔들림 켬');
-  const box = await btn.boundingBox();
-  expect(box.height).toBeGreaterThanOrEqual(56);
+  await expect(btn).toHaveText('켬');
   await page.screenshot({ path: 'tests/e2e/screenshots/t8-toggle.png' });
 });

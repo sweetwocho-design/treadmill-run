@@ -515,3 +515,6 @@ body.hud-compact .cheer-picker { top: calc(var(--safe-top) + 142px); }
 body.hud-compact .toast { top: calc(var(--safe-top) + 142px); }
 body.hud-compact .speed-pad-sheet { top: calc(var(--safe-top) + 76px); }
 body.hud-compact .group-progress { top: calc(var(--safe-top) + 208px); }
+
+/* 설정은 톱니 아이콘만 (글자 없이, 덜 부각되게) */
+.chip-icon { padding: 0; width: 56px; font-size: 28px; line-height: 1; }

@@ -55,7 +55,7 @@
     </nav>
 
     <!-- 설정: 출발 전·일시정지 때만 보임 -->
-    <button id="btn-settings" class="chip chip-left" type="button">⚙ 설정</button>
+    <button id="btn-settings" class="chip chip-left chip-icon" type="button" aria-label="설정">⚙</button>
     <!-- 같이 달리기: 출발 전, 방에 들어가지 않았을 때만 보임 -->
     <button id="btn-together" class="chip chip-left chip-row2" type="button">👟 같이 달리기</button>
     <!-- 끝내기: 일시정지했을 때만 보임 (달리는 중 실수 방지) -->
@@ -65,7 +65,6 @@
     <pre id="debug-panel" class="debug-panel" hidden></pre>
 
     <!-- 카메라 흔들림 빠른 토글: 달리는 중 어지러우면 바로 끔 (SPEC §3.3) -->
-    <button id="btn-shake" class="chip" type="button" aria-pressed="true">흔들림 켬</button>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

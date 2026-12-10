@@ -73,15 +73,16 @@ test('발소리 끄기·음량이 실제 소리에 반영되고 저장된다', a
   await expect(page.locator('#volume-value')).toHaveText('70');
 });
 
-test('설정 화면의 흔들림과 오른쪽 위 빠른 버튼이 같은 값', async ({ page }) => {
+test('흔들림 빠른 버튼은 없고(설정에서만), 설정 버튼은 톱니 아이콘만 — 56px 이상', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#btn-settings').click();
-  await page.locator('#toggle-shake').click();
-  await page.locator('#btn-settings-close').click();
-  await expect(page.locator('#btn-shake')).toHaveText('흔들림 끔');
-  await page.locator('#btn-shake').click();
-  await page.locator('#btn-settings').click();
-  await expect(page.locator('#toggle-shake')).toHaveText('켬');
+  await expect(page.locator('#btn-shake')).toHaveCount(0);
+  const btn = page.locator('#btn-settings');
+  await expect(btn).toHaveText('⚙');
+  await expect(btn).toHaveAttribute('aria-label', '설정');
+  const box = await btn.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(56);
+  expect(box.height).toBeGreaterThanOrEqual(56);
+  await page.screenshot({ path: 'tests/e2e/screenshots/chips-tidy.png' });
 });
 
 test('키는 140~210cm 밖으로 못 나간다', async ({ page }) => {

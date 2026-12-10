@@ -29,7 +29,6 @@ import { createOverlay } from './ui/overlays.js';
 import { createDebugPanel } from './ui/debug-panel.js';
 import { createSettingsScreen } from './ui/settings.js';
 import { createSettingsStore } from './ui/settings-store.js';
-import { createShakeToggle } from './ui/shake-toggle.js';
 import { createLobby } from './ui/lobby.js';
 import { createFakeTransport } from './net/fake-transport.js';
 import { createSupabaseTransport } from './net/supabase-transport.js';
@@ -89,7 +88,6 @@ cadenceTarget.onChange((spm) => {
 
 // ── 화면 UI
 const hud = createHud();
-createShakeToggle(settings);
 const toast = createToast();
 const footsteps = createFootsteps();
 /** 설정을 실제 동작에 반영 (처음 1번 + 바뀔 때마다) */
