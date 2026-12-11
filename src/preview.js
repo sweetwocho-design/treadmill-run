@@ -37,7 +37,7 @@ addEventListener('resize', resize);
 resize();
 
 // ── 캐릭터 (게임과 같은 코드)
-const avatar = createModelAvatar(scene, AVATAR.model);
+const avatar = createModelAvatar(scene, import.meta.env.DEV && new URLSearchParams(location.search).has('local') ? 'bl4nk/male-hoodie' : AVATAR.model);
 avatar.setBib({ nickname: '나' });
 const gait = createGait(1.7);
 
@@ -84,11 +84,19 @@ for (const b of clipButtons) {
   });
 }
 
-// ── 캐릭터 바꾸기
-const showModel = () => { $('model-name').textContent = `${AVATAR.models.indexOf(avatar.modelName) + 1}/${AVATAR.models.length} ${avatar.modelName}`; };
+// ── 캐릭터 바꾸기. 개발 서버에서만 BL4NK 평상복 시험 모델도 (라이선스 불분명 → 올리지 않은 이 PC의 파일)
+const BL4NK = ['bl4nk/male-hoodie', 'bl4nk/female-casual', 'bl4nk/male-casual', 'bl4nk/male-beach'];
+const LOCAL = import.meta.env.DEV && new URLSearchParams(location.search).has('local'); // ?local=1 (이 PC 개발 서버에서만)
+const MODELS = LOCAL ? [...BL4NK, ...AVATAR.models] : AVATAR.models;
+const showModel = () => {
+  const n = avatar.modelName;
+  $('model-name').textContent = `${MODELS.indexOf(n) + 1}/${MODELS.length} ${n.replace('bl4nk/', 'BL4NK ')}`;
+  // 비율 늘리기·달리기 A/B는 KayKit만
+  for (const id of ['ratio', 'clip-row', 'values']) $(id).hidden = n.startsWith('bl4nk/');
+};
 $('model-next').addEventListener('click', () => {
-  const i = AVATAR.models.indexOf(avatar.modelName);
-  avatar.setModel(AVATAR.models[(i + 1) % AVATAR.models.length]);
+  const i = MODELS.indexOf(avatar.modelName);
+  avatar.setModel(MODELS[(i + 1) % MODELS.length]);
   showModel();
 });
 showModel();

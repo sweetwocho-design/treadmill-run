@@ -7,13 +7,38 @@ import { AVATAR, BIB, PASS, RUNNER } from '../config.js';
 import { createSingleBib } from './bib.js';
 
 const loader = new GLTFLoader();
-const base = () => `${import.meta.env.BASE_URL}models/kaykit/`;
-/** @param {string} name 예: 'Rogue' */
-export const avatarUrl = (name) => `${base()}${name}.glb`;
 
-/** 동작 파일은 한 번만 (캐릭터를 바꿔도 같은 뼈대라 그대로 씀) @type {Promise<THREE.AnimationClip[]> | null} */
-let clipsPromise = null;
-const loadClips = () => (clipsPromise ??= loader.loadAsync(`${base()}anims.glb`).then((g) => g.animations));
+/**
+ * 모델 묶음(키트)마다 다른 것: 파일 자리, 동작 이름, 뼈 이름, 비율 늘리기 여부.
+ * 모델 이름이 'bl4nk/…'면 BL4NK 시험 키트 (2026-12-11 사용자: 평상복 샘플을 미리보기에서만. 라이선스 불분명 →
+ * public/models/_local(올리지 않음)에 두고 개발 서버에서만 봄). 나머지는 KayKit.
+ */
+const KITS = {
+  kaykit: {
+    dir: 'models/kaykit/', clipsFile: 'anims.glb', idle: 'idle', walk: 'walk', run: () => AVATAR.runClip,
+    stretch: true, heightM: () => AVATAR.heightM, bib: () => [AVATAR.bibUpM, AVATAR.bibBackM],
+    bones: { chest: 'chest', upperarml: 'upperarml', lowerarml: 'lowerarml', upperarmr: 'upperarmr', lowerarmr: 'lowerarmr' },
+  },
+  bl4nk: {
+    dir: 'models/_local/', clipsFile: null, idle: 'Idle', walk: 'Walk', run: () => 'Run', // 동작은 모델 파일 안에
+    stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.16],
+    bones: { chest: 'Chest', upperarml: 'UpperArmL', lowerarml: 'LowerArmL', upperarmr: 'UpperArmR', lowerarmr: 'LowerArmR' },
+  },
+};
+/** @param {string} name */
+const kitOf = (name) => (name.startsWith('bl4nk/') ? KITS.bl4nk : KITS.kaykit);
+/** @param {string} name 예: 'Rogue', 'bl4nk/male-hoodie' */
+export const avatarUrl = (name) => `${import.meta.env.BASE_URL}${kitOf(name).dir}${name}.glb`;
+
+/** 동작 파일은 키트마다 한 번만 (캐릭터를 바꿔도 같은 뼈대라 그대로 씀) @type {Map<string, Promise<THREE.AnimationClip[]>>} */
+const clipCache = new Map();
+/** @param {typeof KITS.kaykit} kit */
+function loadClips(kit) {
+  if (!kit.clipsFile) return Promise.resolve(null);
+  const url = `${import.meta.env.BASE_URL}${kit.dir}${kit.clipsFile}`;
+  if (!clipCache.has(url)) clipCache.set(url, loader.loadAsync(url).then((g) => g.animations));
+  return clipCache.get(url);
+}
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -92,6 +117,7 @@ export function createModelAvatar(scene, initialName) {
   /** @type {THREE.AnimationMixer | null} */ let mixer = null;
   /** @type {Record<string, THREE.AnimationAction>} */ let actions = {};
   /** @type {Record<string, THREE.Object3D | undefined>} */ let bones = {};
+  let kit = kitOf(initialName);
   let hipLift = 0;
   /** @type {Map<THREE.Object3D, THREE.Vector3>} */ let rest = new Map();
   let moveBlend = 0;
@@ -110,17 +136,18 @@ export function createModelAvatar(scene, initialName) {
     });
   }
 
-  /** @param {THREE.Group} next @param {THREE.AnimationClip[]} clips */
-  function install(next, clips) {
-    // three.js는 뼈 이름의 점을 지움 (upperarm.l → upperarml)
-    const names = ['hips', 'chest', 'head', 'upperarml', 'lowerarml', 'upperarmr', 'lowerarmr', ...STRETCH.map(([n]) => n)];
+  /** @param {THREE.Group} next @param {THREE.AnimationClip[]} clips @param {typeof KITS.kaykit} nextKit */
+  function install(next, clips, nextKit) {
+    // three.js는 뼈 이름의 점을 지움 (upperarm.l → upperarml). 손동작·배번표용 뼈는 키트 이름표로 찾음
+    const names = nextKit.stretch ? ['hips', 'head', ...STRETCH.map(([n]) => n)] : [];
     const nextBones = Object.fromEntries(names.map((n) => [n, next.getObjectByName(n)]));
+    for (const [key, boneName] of Object.entries(nextKit.bones)) nextBones[key] = next.getObjectByName(boneName);
     // 다리가 길어진 만큼 엉덩이를 올려 발이 땅에 닿게 (뼈 단위)
     const legLen = (nextBones.lowerlegl?.position.length() ?? 0) + (nextBones.footl?.position.length() ?? 0);
-    const nextHipLift = legLen * (AVATAR.legStretch - 1);
-    const nextRest = saveRest(nextBones);
-    // 키: 늘린 선 자세로 재서 AVATAR.heightM에 맞춤
-    applyStretch(nextBones, nextHipLift);
+    const nextHipLift = nextKit.stretch ? legLen * (AVATAR.legStretch - 1) : 0;
+    const nextRest = nextKit.stretch ? saveRest(nextBones) : new Map();
+    // 키: 늘린 선 자세로 재서 키트 키에 맞춤
+    if (nextKit.stretch) applyStretch(nextBones, nextHipLift);
     next.updateMatrixWorld(true);
     const box = new THREE.Box3();
     next.traverse((o) => {
@@ -129,7 +156,7 @@ export function createModelAvatar(scene, initialName) {
       sk.computeBoundingBox(); // 뼈 자세를 반영한 경계 상자
       box.union(sk.boundingBox.clone().applyMatrix4(sk.matrixWorld));
     });
-    const scale = AVATAR.heightM / (box.max.y - Math.min(0, box.min.y));
+    const scale = nextKit.heightM() / (box.max.y - Math.min(0, box.min.y));
     restoreRest(nextRest);
     nextBones.head?.scale.setScalar(1);
     next.scale.setScalar(scale);
@@ -141,13 +168,16 @@ export function createModelAvatar(scene, initialName) {
       if (AVATAR.hideMesh.test(mesh.name)) { drop.push(mesh); return; }
       mesh.frustumCulled = false; // 뼈로 움직여 경계 상자가 안 맞음
       const old = /** @type {THREE.MeshStandardMaterial} */ (mesh.material);
-      mesh.material = new THREE.MeshLambertMaterial({ map: old.map }); // 폰 발열: 장면의 다른 것과 같은 가벼운 재질
+      // 폰 발열: 장면의 다른 것과 같은 가벼운 재질. 색이 그림(map)이 아니라 재질 색인 모델도 있어 색도 옮김
+      mesh.material = new THREE.MeshLambertMaterial({ map: old.map, color: old.color, vertexColors: old.vertexColors });
       old.dispose();
     });
     for (const m of drop) { m.removeFromParent(); /** @type {THREE.Mesh} */ (m).geometry.dispose(); }
     const nextMixer = new THREE.AnimationMixer(next);
     /** @type {Record<string, THREE.AnimationAction>} */ const nextActions = {};
+    const wanted = new Set([nextKit.idle, nextKit.walk, nextKit.run(), 'jog', 'run']); // 쓰는 동작만 (나머지는 계산 낭비)
     for (const clip of clips) {
+      if (!wanted.has(clip.name)) continue;
       const a = nextMixer.clipAction(clip);
       a.timeScale = 0; // 시간은 직접 정함 (걸음 위상)
       a.setEffectiveWeight(0);
@@ -161,6 +191,7 @@ export function createModelAvatar(scene, initialName) {
     bones = nextBones;
     hipLift = nextHipLift;
     rest = nextRest;
+    kit = nextKit;
     holder.add(model);
     ready = true;
   }
@@ -168,8 +199,9 @@ export function createModelAvatar(scene, initialName) {
   /** 모델 불러오기 (바꿀 때도). 늦게 온 옛 요청은 버림 @param {string} modelName */
   function load(modelName) {
     const token = ++loadToken;
-    Promise.all([loader.loadAsync(avatarUrl(modelName)), loadClips()])
-      .then(([gltf, clips]) => { if (token === loadToken) install(gltf.scene, clips); })
+    const nextKit = kitOf(modelName);
+    Promise.all([loader.loadAsync(avatarUrl(modelName)), loadClips(nextKit)])
+      .then(([gltf, clips]) => { if (token === loadToken) install(gltf.scene, clips ?? gltf.animations, nextKit); })
       .catch((err) => console.warn('캐릭터 모델을 못 불러옴', modelName, err)); // 처음부터 실패면 캡슐이 보임
   }
   load(name);
@@ -229,19 +261,21 @@ export function createModelAvatar(scene, initialName) {
       const w = s.weights;
       const phase = s.phase + AVATAR.clipPhaseOffset;
       for (const a of Object.values(actions)) a.setEffectiveWeight(0);
-      drive(actions.idle, 1 - moveBlend, idleSec / (actions.idle?.getClip().duration ?? 1));
-      drive(actions[AVATAR.walkClip], moveBlend * (w.walk + w.brisk), phase);
-      drive(actions[AVATAR.runClip], moveBlend * w.run, phase);
+      const idle = actions[kit.idle];
+      drive(idle, 1 - moveBlend, idleSec / (idle?.getClip().duration ?? 1));
+      drive(actions[kit.walk], moveBlend * (w.walk + w.brisk), phase);
+      drive(actions[kit.run()], moveBlend * w.run, phase);
       restoreRest(rest);
       mixer.update(0);
-      applyStretch(bones, hipLift);
+      if (kit.stretch) applyStretch(bones, hipLift);
       holder.updateMatrixWorld(true);
       if (gesture) gestureArms(gesture);
       // 배번표: 가슴 뼈를 따라 출렁이고, 늘 뒤(+z)를 봄
       const chest = bones.chest;
       if (chest) {
         holder.worldToLocal(chest.getWorldPosition(_a));
-        plate.position.set(_a.x, _a.y + AVATAR.bibUpM, _a.z + AVATAR.bibBackM);
+        const [up, back] = kit.bib();
+        plate.position.set(_a.x, _a.y + up, _a.z + back);
       }
     },
   };

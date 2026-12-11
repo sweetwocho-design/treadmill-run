@@ -21,7 +21,7 @@
         <input id="speed" type="range" min="0" max="14" step="0.5" value="9" />
         <output id="speed-out"></output>
       </div>
-      <div class="row">
+      <div class="row" id="clip-row">
         <span class="lab">달리기</span>
         <button type="button" data-clip="run" aria-pressed="true">B 팔 크게</button>
         <button type="button" data-clip="jog">A 종종</button>
@@ -30,7 +30,7 @@
         <span class="lab">캐릭터</span>
         <button type="button" id="model-next">바꾸기 ▶ <span id="model-name"></span></button>
       </div>
-      <details>
+      <details id="ratio">
         <summary>몸 비율</summary>
         <div class="line"><label for="legStretch">다리</label><input id="legStretch" type="range" min="1" max="2.4" step="0.05" /><output></output></div>
         <div class="line"><label for="spineStretch">몸통</label><input id="spineStretch" type="range" min="1" max="1.8" step="0.05" /><output></output></div>
