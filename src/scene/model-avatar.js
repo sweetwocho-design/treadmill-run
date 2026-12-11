@@ -10,8 +10,7 @@ const loader = new GLTFLoader();
 
 /**
  * 모델 묶음(키트)마다 다른 것: 파일 자리, 동작 이름, 뼈 이름, 비율 늘리기 여부.
- * 모델 이름이 'bl4nk/…'면 BL4NK 시험 키트 (2026-12-11 사용자: 평상복 샘플을 미리보기에서만. 라이선스 불분명 →
- * public/models/_local(올리지 않음)에 두고 개발 서버에서만 봄). 나머지는 KayKit.
+ * 모델 이름이 'bl4nk/…'면 BL4NK 평상복 키트 (CC0, public/models/bl4nk/License.txt. 2026-12-11 사용자: 이 느낌으로). 나머지는 KayKit.
  */
 const KITS = {
   kaykit: {
@@ -20,7 +19,7 @@ const KITS = {
     bones: { chest: 'chest', upperarml: 'upperarml', lowerarml: 'lowerarml', upperarmr: 'upperarmr', lowerarmr: 'lowerarmr' },
   },
   bl4nk: {
-    dir: 'models/_local/', clipsFile: null, idle: 'Idle', walk: 'Walk', run: () => 'Run', // 동작은 모델 파일 안에
+    dir: 'models/', clipsFile: null, idle: 'Idle', walk: 'Walk', run: () => 'Run', // 동작은 모델 파일 안에
     stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.16],
     bones: { chest: 'Chest', upperarml: 'UpperArmL', lowerarml: 'LowerArmL', upperarmr: 'UpperArmR', lowerarmr: 'LowerArmR' },
   },

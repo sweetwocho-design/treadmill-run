@@ -1,6 +1,6 @@
 import { AGE_YEARS, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
 import { effectiveMaxHr } from '../sim/heart-zones.js';
-import { avatarModelLabel, avatarModels } from '../scene/avatar-models.js';
+import { avatarModels } from '../scene/avatar-models.js';
 import { holdToRepeat } from './controls.js';
 import { createOverlay } from './overlays.js';
 
@@ -69,7 +69,7 @@ export function createSettingsScreen(settings) {
     $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
   }
 
-  // 내 캐릭터 모양: KayKit(시험) / 캡슐, 그리고 KayKit 6명 차례로 갈아입기
+  // 내 캐릭터 모양: 사람 모델 / 캡슐, 그리고 BL4NK 4명 + KayKit 6명 차례로 갈아입기
   const avatarButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-avatar]'));
   for (const b of avatarButtons) b.addEventListener('click', () => settings.set({ avatar: b.dataset.avatar }));
   $('btn-avatar-next').addEventListener('click', () => {
@@ -89,8 +89,7 @@ export function createSettingsScreen(settings) {
     for (const b of hudButtons) b.setAttribute('aria-checked', String(b.dataset.hud === s.hudSize));
     for (const b of viewButtons) b.setAttribute('aria-checked', String(b.dataset.view === s.cameraView));
     for (const b of avatarButtons) b.setAttribute('aria-checked', String(b.dataset.avatar === s.avatar));
-    const local = s.avatarModel.startsWith('bl4nk/') ? ` ${avatarModelLabel(s.avatarModel)}` : ''; // 시험 모델은 이름도
-    $('avatar-index').textContent = `${avatarModels.indexOf(s.avatarModel) + 1}/${avatarModels.length}${local}`;
+    $('avatar-index').textContent = `${avatarModels.indexOf(s.avatarModel) + 1}/${avatarModels.length}`;
     $('btn-avatar-next').hidden = s.avatar !== 'kaykit';
     $('height-value').textContent = String(s.heightCm);
     $('volume-value').textContent = String(s.volume);

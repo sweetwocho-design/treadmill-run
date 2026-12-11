@@ -1,0 +1,10 @@
+Low-poly 3D rigged people pack — BL4NK_SPACE
+https://bl4nk-space.itch.io/low-poly-people
+("3D low-poly people from the sample assets of Rosebud AI. Rigged and animated.")
+
+License: CC0 — the author answered a license question on the page:
+"Nope CC0, but attribution is apreciated !" (checked 2026-12-11)
+
+Used here: Female casual, Male casual, Male casual hoodie, Male Beach.
+Changed: converted to .glb, kept only the Idle / Walk / Run animations, quantized.
+Thanks to BL4NK_SPACE.

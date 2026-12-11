@@ -5,5 +5,3 @@ playwright-report/
 tests/e2e/screenshots/
 .claude/settings.local.json
 
-# 라이선스가 불분명한 시험용 모델 (이 PC에서만, 올리지 않음)
-public/models/_local/

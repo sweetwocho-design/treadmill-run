@@ -90,8 +90,8 @@ export const RUNNER = {
 // ── KayKit 캐릭터 시험 (2026-12-11 사용자 결정: 무료 KayKit을 먼저 넣어 느낌 확인). public/models/kaykit, CC0
 // 캡슐 러너는 걸음·위치 계산용으로 그대로 두고 그 위에 모델을 씌움 (설정에서 캡슐로 되돌릴 수 있음)
 export const AVATAR = {
-  models: ['Rogue', 'Ranger', 'Mage', 'Knight', 'Barbarian', 'Rogue_Hooded'], // 설정 "캐릭터 바꾸기" 순서
-  model: 'Rogue', // 처음 캐릭터
+  models: ['Rogue', 'Ranger', 'Mage', 'Knight', 'Barbarian', 'Rogue_Hooded'], // KayKit 6명 (설정 목록에서는 BL4NK 4명 다음)
+  model: 'bl4nk/male-hoodie', // 처음 캐릭터 (BL4NK 평상복, 2026-12-11 사용자 결정)
   heightM: 1.5, // 늘린 뒤 키 (캡슐 1.53m와 비슷하게 — 사용자: "처음 컨셉 크기, 너무 꼬꼬마")
   // 비율 바꾸기: 뼈 사이 길이를 늘리고 머리를 줄여 덜 아기 같게 (1 = 원래)
   legStretch: 1.75, // 허벅지·종아리
