@@ -1,5 +1,5 @@
 // Meshy 캐릭터 줄이기: 쓰는 동작만, 서 있기(Idle) 자세 만들기, 색 그림만 1024 webp, 양자화
-// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03 (TEX=1024로 색 그림 크기)
+// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 [BASE=채운그림.png] [TEX=1024] node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, quantize, textureCompress } from '@gltf-transform/functions';
@@ -55,6 +55,11 @@ for (const node of root.listNodes()) {
 }
 const want = new Set(['Idle', ...keep]);
 for (const a of root.listAnimations()) if (!want.has(a.getName())) a.dispose();
+// 조각 사이 검은 빈 곳을 채운 색 그림으로 바꿈 (BASE=padtex.py 결과. 검은 줄 번짐 막기)
+if (process.env.BASE) {
+  const { readFileSync } = await import('node:fs');
+  for (const m of root.listMaterials()) m.getBaseColorTexture()?.setImage(new Uint8Array(readFileSync(process.env.BASE))).setMimeType('image/png');
+}
 // 게임 재질(Lambert)은 색 그림만 씀
 for (const m of root.listMaterials()) { m.setNormalTexture(null); m.setMetallicRoughnessTexture(null); m.setOcclusionTexture(null); }
 await doc.transform(
