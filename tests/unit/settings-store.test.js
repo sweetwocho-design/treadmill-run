@@ -47,7 +47,7 @@ describe('설정 항목: 키·발소리·음량·디버그 표시', () => {
 
   it('기본값: 키 170cm, 발소리 켬, 음량 60, 디버그 표시 끔', () => {
     expect(createSettingsStore(storage).get()).toEqual({
-      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0, avatar: 'kaykit', avatarModel: 'bl4nk/male-hoodie',
+      cameraShake: true, cameraView: 'follow', heightCm: 170, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0, avatar: 'kaykit', avatarModel: 'meshy/headband',
     });
   });
 
@@ -155,7 +155,7 @@ describe('캐릭터 모양 (KayKit 시험)', () => {
     const s = createSettingsStore(storage);
     s.set({ avatar: 'robot', avatarModel: '../../etc' });
     expect(s.get().avatar).toBe('kaykit');
-    expect(s.get().avatarModel).toBe('bl4nk/male-hoodie');
+    expect(s.get().avatarModel).toBe('meshy/headband');
     s.set({ avatar: 'capsule', avatarModel: 'Mage' });
     expect(s.get()).toMatchObject({ avatar: 'capsule', avatarModel: 'Mage' });
   });

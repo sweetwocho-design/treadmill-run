@@ -18,13 +18,13 @@ test('설정 "캐릭터 바꾸기"로 다음 캐릭터, 새로고침해도 유�
   await page.goto('/?debug=1');
   await page.waitForFunction(() => window.__game?.avatarShown === 'kaykit', null, { timeout: 15000 });
   await page.locator('#btn-settings').click();
-  await expect(page.locator('#avatar-index')).toHaveText('1/10');
+  await expect(page.locator('#avatar-index')).toHaveText('1/11');
   await page.locator('#btn-avatar-next').click();
-  await expect(page.locator('#avatar-index')).toHaveText('2/10');
-  await page.waitForFunction(() => window.__game.avatarModel === 'bl4nk/female-casual' && window.__game.avatarShown === 'kaykit');
+  await expect(page.locator('#avatar-index')).toHaveText('2/11');
+  await page.waitForFunction(() => window.__game.avatarModel === 'bl4nk/male-hoodie' && window.__game.avatarShown === 'kaykit');
   await page.reload();
   await page.waitForFunction(() => window.__game?.avatarShown === 'kaykit', null, { timeout: 15000 });
-  expect(await page.evaluate(() => window.__game.avatarModel)).toBe('bl4nk/female-casual');
+  expect(await page.evaluate(() => window.__game.avatarModel)).toBe('bl4nk/male-hoodie');
   await page.locator('#btn-settings').click();
   await page.locator('#overlay-settings .seg[data-avatar="capsule"]').click();
   await expect(page.locator('#btn-avatar-next')).toBeHidden();

@@ -29,7 +29,7 @@ const KITS = {
     stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.26], // 색: tools/rig/recolor.py로 콘셉트 그림 색 몇 가지로 다시 칠함
     bones: { chest: 'spine_03', upperarml: 'upperarm_l', lowerarml: 'lowerarm_l', upperarmr: 'upperarm_r', lowerarmr: 'lowerarm_r' },
   },
-  // Meshy Pro로 만든 우리 캐릭터 (2026-12-11 사용자 결제). Mixamo 뼈 이름(three.js가 ':'를 지움), 서 있기는 걷기 평균 자세
+  // Meshy Pro로 만든 우리 캐릭터 (2026-12-11 사용자 결제, 상업 이용 가능 라이선스). public/models/meshy. Mixamo 뼈 이름(three.js가 ':'를 지움), 서 있기는 걷기 평균 자세
   meshy: {
     dir: 'models/', clipsFile: null, idle: 'Idle', walk: 'Walking', run: () => 'Running',
     stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.2],
@@ -38,7 +38,7 @@ const KITS = {
 };
 /** @param {string} name */
 const kitOf = (name) => (name.startsWith('bl4nk/') ? KITS.bl4nk
-  : name.startsWith('_trial/meshy') ? KITS.meshy : name.startsWith('_trial/') ? KITS.mine : KITS.kaykit);
+  : name.startsWith('meshy/') ? KITS.meshy : name.startsWith('_trial/') ? KITS.mine : KITS.kaykit);
 /** @param {string} name 예: 'Rogue', 'bl4nk/male-hoodie' */
 export const avatarUrl = (name) => `${import.meta.env.BASE_URL}${kitOf(name).dir}${name}.glb`;
 
