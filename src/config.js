@@ -92,7 +92,12 @@ export const RUNNER = {
 export const AVATAR = {
   models: ['Rogue', 'Ranger', 'Mage', 'Knight', 'Barbarian', 'Rogue_Hooded'], // 설정 "캐릭터 바꾸기" 순서
   model: 'Rogue', // 처음 캐릭터
-  heightM: 1.3,
+  heightM: 1.5, // 늘린 뒤 키 (캡슐 1.53m와 비슷하게 — 사용자: "처음 컨셉 크기, 너무 꼬꼬마")
+  // 비율 바꾸기: 뼈 사이 길이를 늘리고 머리를 줄여 덜 아기 같게 (1 = 원래)
+  legStretch: 1.75, // 허벅지·종아리
+  spineStretch: 1.35, // 허리·가슴
+  armStretch: 1.3, // 위팔·아래팔
+  headScale: 0.72,
   facingY: Math.PI, // 모델 앞(+z)을 길 앞(-z)으로
   hideMesh: /_Cape$/, // 뒤에서 보면 몸을 다 가리는 망토는 뺌
   walkClip: 'walk', // 걷기·빠른 걸음
@@ -100,7 +105,7 @@ export const AVATAR = {
   clipPhaseOffset: 0, // 동작 박자를 발 디딤에 맞추는 위상 보정 (0~1)
   bibScale: 0.7, // 배번표 크기 (캡슐 대비)
   bibUpM: -0.13, // 가슴 뼈에서 위로 (머리카락에 안 가리게 아래로)
-  bibBackM: 0.26, // 가슴 뼈에서 뒤로 (등 표면 밖으로)
+  bibBackM: 0.3, // 가슴 뼈에서 뒤로 (등 표면 밖으로)
 };
 
 /** 팔꿈치 굽힘(도) — 동작별 */

@@ -39,6 +39,34 @@ function aimBone(upper, lower, dir, w) {
   upper.updateMatrixWorld(true);
 }
 
+/** 늘릴 뼈: [뼈 이름, 늘리는 값 키]. 뼈 자리(부모 뼈에서 떨어진 거리)를 늘려서 몸 마디가 길어짐 */
+const STRETCH = [
+  ['lowerlegl', 'legStretch'], ['footl', 'legStretch'], ['lowerlegr', 'legStretch'], ['footr', 'legStretch'],
+  ['chest', 'spineStretch'], ['head', 'spineStretch'],
+  ['lowerarml', 'armStretch'], ['wristl', 'armStretch'], ['lowerarmr', 'armStretch'], ['wristr', 'armStretch'],
+];
+
+/** 늘리기 전 뼈 자리를 기억 (동작에 위치 값이 없는 뼈는 매 프레임 이 값으로 되돌려야 곱이 쌓이지 않음) */
+function saveRest(b) {
+  const rest = new Map();
+  for (const n of [...STRETCH.map(([x]) => x), 'hips']) if (b[n]) rest.set(b[n], b[n].position.clone());
+  return rest;
+}
+/** @param {Map<THREE.Object3D, THREE.Vector3>} rest */
+function restoreRest(rest) {
+  for (const [bone, p] of rest) bone.position.copy(p);
+}
+
+/**
+ * 동작이 정한 자세 위에 비율 바꾸기를 덮음 (매 프레임: 되돌림 → mixer.update → 이것)
+ * @param {Record<string, THREE.Object3D | undefined>} b @param {number} hipLift 다리가 길어진 만큼 엉덩이를 올림
+ */
+function applyStretch(b, hipLift) {
+  for (const [n, key] of STRETCH) b[n]?.position.multiplyScalar(AVATAR[key]);
+  b.head?.scale.setScalar(AVATAR.headScale);
+  if (b.hips) b.hips.position.y += hipLift;
+}
+
 /**
  * @param {THREE.Scene} scene
  * @param {string} initialName 처음 모델 이름
@@ -64,6 +92,8 @@ export function createModelAvatar(scene, initialName) {
   /** @type {THREE.AnimationMixer | null} */ let mixer = null;
   /** @type {Record<string, THREE.AnimationAction>} */ let actions = {};
   /** @type {Record<string, THREE.Object3D | undefined>} */ let bones = {};
+  let hipLift = 0;
+  /** @type {Map<THREE.Object3D, THREE.Vector3>} */ let rest = new Map();
   let moveBlend = 0;
   let idleSec = 0;
   let loadToken = 0;
@@ -82,8 +112,26 @@ export function createModelAvatar(scene, initialName) {
 
   /** @param {THREE.Group} next @param {THREE.AnimationClip[]} clips */
   function install(next, clips) {
-    const box = new THREE.Box3().setFromObject(next);
-    const scale = AVATAR.heightM / (box.max.y - box.min.y);
+    // three.js는 뼈 이름의 점을 지움 (upperarm.l → upperarml)
+    const names = ['hips', 'chest', 'head', 'upperarml', 'lowerarml', 'upperarmr', 'lowerarmr', ...STRETCH.map(([n]) => n)];
+    const nextBones = Object.fromEntries(names.map((n) => [n, next.getObjectByName(n)]));
+    // 다리가 길어진 만큼 엉덩이를 올려 발이 땅에 닿게 (뼈 단위)
+    const legLen = (nextBones.lowerlegl?.position.length() ?? 0) + (nextBones.footl?.position.length() ?? 0);
+    const nextHipLift = legLen * (AVATAR.legStretch - 1);
+    const nextRest = saveRest(nextBones);
+    // 키: 늘린 선 자세로 재서 AVATAR.heightM에 맞춤
+    applyStretch(nextBones, nextHipLift);
+    next.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    next.traverse((o) => {
+      const sk = /** @type {THREE.SkinnedMesh} */ (o);
+      if (!sk.isSkinnedMesh || AVATAR.hideMesh.test(sk.name)) return;
+      sk.computeBoundingBox(); // 뼈 자세를 반영한 경계 상자
+      box.union(sk.boundingBox.clone().applyMatrix4(sk.matrixWorld));
+    });
+    const scale = AVATAR.heightM / (box.max.y - Math.min(0, box.min.y));
+    restoreRest(nextRest);
+    nextBones.head?.scale.setScalar(1);
     next.scale.setScalar(scale);
     next.rotation.y = AVATAR.facingY;
     /** @type {THREE.Object3D[]} */ const drop = [];
@@ -110,8 +158,9 @@ export function createModelAvatar(scene, initialName) {
     model = next;
     mixer = nextMixer;
     actions = nextActions;
-    // three.js는 뼈 이름의 점을 지움 (upperarm.l → upperarml)
-    bones = Object.fromEntries(['chest', 'upperarml', 'lowerarml', 'upperarmr', 'lowerarmr'].map((n) => [n, next.getObjectByName(n)]));
+    bones = nextBones;
+    hipLift = nextHipLift;
+    rest = nextRest;
     holder.add(model);
     ready = true;
   }
@@ -181,7 +230,9 @@ export function createModelAvatar(scene, initialName) {
       drive(actions.idle, 1 - moveBlend, idleSec / (actions.idle?.getClip().duration ?? 1));
       drive(actions[AVATAR.walkClip], moveBlend * (w.walk + w.brisk), phase);
       drive(actions[AVATAR.runClip], moveBlend * w.run, phase);
+      restoreRest(rest);
       mixer.update(0);
+      applyStretch(bones, hipLift);
       holder.updateMatrixWorld(true);
       if (gesture) gestureArms(gesture);
       // 배번표: 가슴 뼈를 따라 출렁이고, 늘 뒤(+z)를 봄
