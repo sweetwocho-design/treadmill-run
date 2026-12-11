@@ -1,11 +1,11 @@
-// 친구 러너들: 내 러너와 같은 뼈대·자세·묶음 그리기 코드를 쓴다(부위 종류마다 InstancedMesh 하나)
+// 친구 러너들: 내 러너와 같은 뼈대·자세 코드를 쓰되, 부위마다 InstancedMesh 하나로 모아 그린다
 // → 친구가 몇 명이든 draw call은 6개. 누구인지는 등에 붙은 배번표(닉네임+번호)로 알아본다(ideas §12).
-// 내 캐릭터를 가리는 친구(내 뒤 바로, 카메라와 나 사이)는 반투명 몸통+머리 한 덩어리로만 그린다(+1 draw call, 있을 때만).
+// 내 캐릭터를 가리는 친구(내 뒤 바로, 카메라와 나 사이)는 반투명 몸통 하나로만 그린다(+1 draw call, 있을 때만).
 import * as THREE from 'three';
-import { BIB, FRIENDS, PASS, RUNNER, RUNNER_TOP_M } from '../config.js';
+import { BIB, FRIENDS, PASS, RUNNER } from '../config.js';
 import { createGait } from '../sim/gait.js';
 import { createBibAtlas } from './bib.js';
-import { buildRunnerRig, createRunnerBatch, createRunnerPose } from './runner.js';
+import { buildRunnerRig, createRunnerGeometries, createRunnerPose } from './runner.js';
 
 /**
  * 화면에 그릴 친구 한 명.
@@ -14,25 +14,40 @@ import { buildRunnerRig, createRunnerBatch, createRunnerPose } from './runner.js
  */
 
 /** 말풍선을 띄울 높이 (머리 조금 위) */
-export const HEAD_Y = RUNNER_TOP_M + 0.25;
+export const HEAD_Y = RUNNER.hipHeightM + RUNNER.bodyMidM + RUNNER.bodyRadiusM * 2 + 0.25;
 
 /** @param {THREE.Scene} scene */
 export function createRemoteRunners(scene) {
   const max = FRIENDS.maxVisible;
+  const geo = createRunnerGeometries();
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); // 색은 사람마다(instanceColor)
+  const limbMat = new THREE.MeshLambertMaterial({ color: RUNNER.limbColor });
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
   const atlas = createBibAtlas();
-  const batch = createRunnerBatch(scene, max, atlas.material);
+  const make = (g, mat, per) => {
+    const m = new THREE.InstancedMesh(g, mat, max * per);
+    m.count = 0;
+    m.frustumCulled = false; // 여러 명이 흩어져 있어 묶음 경계 계산보다 그냥 그리는 게 싸다
+    scene.add(m);
+    return m;
+  };
+  const bodies = make(geo.body, bodyMat, 1);
+  const bibs = make(geo.bib, atlas.material, 1);
+  const feet = make(geo.foot, limbMat, 2);
+  const uppers = make(geo.upperArm, limbMat, 2);
+  const fores = make(geo.forearm, limbMat, 2);
+  const shadows = make(geo.shadow, shadowMat, 1);
+  shadows.renderOrder = 1;
+  bodies.setColorAt(0, new THREE.Color()); // instanceColor 버퍼를 미리 만듦
   const ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: FRIENDS.ghostOpacity, depthWrite: false });
-  const ghosts = new THREE.InstancedMesh(batch.geo.ghost, ghostMat, max);
-  ghosts.count = 0;
-  ghosts.frustumCulled = false;
+  const ghosts = make(geo.body, ghostMat, 1);
   ghosts.renderOrder = 2; // 불투명한 것들을 다 그린 뒤에
   ghosts.setColorAt(0, new THREE.Color());
-  scene.add(ghosts);
   const bibRows = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
-  batch.bibs.geometry.setAttribute('bibRow', bibRows);
+  bibs.geometry.setAttribute('bibRow', bibRows);
 
   // 자세 잡기용 빈 뼈대 하나를 돌려 쓴다
-  const rig = buildRunnerRig();
+  const rig = buildRunnerRig(() => new THREE.Object3D());
   const color = new THREE.Color();
   const v = new THREE.Vector3();
   const camPos = new THREE.Vector3();
@@ -46,9 +61,9 @@ export function createRemoteRunners(scene) {
     v.set(x, 0.05, z).project(camera);
     const yBottom = v.y;
     const xc = v.x;
-    v.set(x, RUNNER_TOP_M + 0.05, z).project(camera);
+    v.set(x, RUNNER.hipHeightM + RUNNER.bodyMidM + RUNNER.bodyRadiusM * 2 + 0.1, z).project(camera);
     const yTop = v.y;
-    v.set(x + Math.max(RUNNER.headSize[0] / 2, RUNNER.shoulderSpreadM + RUNNER.armThickM / 2), 0.75, z).project(camera);
+    v.set(x + RUNNER.shoulderSpreadM + RUNNER.armThickM, 0.75, z).project(camera);
     const halfW = Math.abs(v.x - xc);
     out.x0 = xc - halfW; out.x1 = xc + halfW;
     out.y0 = Math.min(yBottom, yTop); out.y1 = Math.max(yBottom, yTop);
@@ -138,16 +153,25 @@ export function createRemoteRunners(scene) {
         const blocksMe = me.visible && rect.depth < me.depth
           && rect.x0 < me.x1 && rect.x1 > me.x0 && rect.y0 < me.y1 && rect.y1 > me.y0;
         if (blocksMe || rect.depth < FRIENDS.ghostNearM) {
-          ghosts.setMatrixAt(g, rig.torso.matrixWorld);
+          ghosts.setMatrixAt(g, rig.bodyPart.matrixWorld);
           ghosts.setColorAt(g, color.setHex(f.color));
           g++;
           continue;
         }
 
-        batch.write(i, rig, f.color);
+        bodies.setMatrixAt(i, rig.bodyPart.matrixWorld);
+        bodies.setColorAt(i, color.setHex(f.color));
         const row = p.slot % BIB.atlasRows;
         atlas.set(row, { nickname: f.nickname, number: f.bib, stale: f.stale, zone: f.zone });
+        bibs.setMatrixAt(i, rig.bib.matrixWorld);
         bibRows.setX(i, atlas.shaderRow(row));
+        feet.setMatrixAt(i * 2, rig.leftFoot.matrixWorld);
+        feet.setMatrixAt(i * 2 + 1, rig.rightFoot.matrixWorld);
+        uppers.setMatrixAt(i * 2, rig.leftArm.upper.matrixWorld);
+        uppers.setMatrixAt(i * 2 + 1, rig.rightArm.upper.matrixWorld);
+        fores.setMatrixAt(i * 2, rig.leftArm.fore.matrixWorld);
+        fores.setMatrixAt(i * 2 + 1, rig.rightArm.fore.matrixWorld);
+        shadows.setMatrixAt(i, rig.shadow.matrixWorld);
         if (f === friends[0]) { // 목록 첫 친구 (순서 고정)
           probe.id = f.id;
           probe.z = rig.leftFoot.matrixWorld.elements[14];
@@ -161,7 +185,12 @@ export function createRemoteRunners(scene) {
       ghosts.count = g;
       ghosts.instanceMatrix.needsUpdate = true;
       if (ghosts.instanceColor) ghosts.instanceColor.needsUpdate = true;
-      batch.finish(i);
+      for (const m of [bodies, bibs, feet, uppers, fores, shadows]) {
+        const per = m === feet || m === uppers || m === fores ? 2 : 1;
+        m.count = i * per;
+        m.instanceMatrix.needsUpdate = true;
+      }
+      if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
       bibRows.needsUpdate = true;
     },
   };

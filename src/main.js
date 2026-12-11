@@ -3,7 +3,7 @@ import { FRIENDS, RUNNER_LANE_X, TARGET_FPS } from './config.js';
 import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
-import { createAvatarRunner } from './scene/avatar-runner.js';
+import { createRunner } from './scene/runner.js';
 import { createRemoteRunners, HEAD_Y } from './scene/remote-runners.js';
 import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
@@ -51,12 +51,7 @@ const debugGroup = debug && params.has('group'); // ?group=1 가짜 친구로 �
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'));
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
-// 내 캐릭터 겉모습: 설정(귀여운 시험 모델 / 블록). ?avatar=block|kenney 로 강제 (디버그)
-const avatarParam = debug ? params.get('avatar') : null;
-const avatarStyle = (s) => (avatarParam === 'block' || avatarParam === 'kenney' ? avatarParam : s.avatar);
-const avatarModelParam = debug ? params.get('avatarModel') : null; // 모델 고르기 확인용
-const forcedModel = avatarModelParam && /^character-[a-z-]+$/.test(avatarModelParam) ? avatarModelParam : null;
-const runner = createAvatarRunner(scene, 'kenney', forcedModel ?? undefined);
+const runner = createRunner(scene);
 // 내 배번표: 같이 달리기에서 닉네임·번호를 정하기 전에는 "나"
 const profiles = createProfileStore();
 const showMyBib = (p) => runner.setBib(p ? { nickname: p.nickname, number: p.bib } : { nickname: '나' });
@@ -124,8 +119,6 @@ const applySettings = (s) => {
   gait.setHeight(s.heightCm / 100);
   cameraRig.setView(s.cameraView);
   runner.group.visible = cameraRig.showRunner; // 내 눈 시점에선 캐릭터를 숨김
-  runner.setStyle(avatarStyle(s));
-  runner.setModel(forcedModel ?? s.avatarModel);
   footsteps.setVolume(s.sound ? s.volume / 100 : 0);
   document.body.classList.toggle('hud-compact', s.hudSize === 'compact'); // 큰 4칸은 지우지 않고 모양만 바꿈
 };
@@ -315,7 +308,7 @@ renderer.setAnimationLoop((nowMs) => {
       distanceM, elapsedSec: run.elapsedSec, speedKmh, phase: run.phase, spm: gait.state.spm,
       kcal: burnedKcal, footsteps: footsteps.scheduledCount, audioState: footsteps.state, audioVolume: footsteps.volume,
       wakeLockRequests: wakeLock.requestCount, wakeLockActive: wakeLock.active,
-      cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov, runnerVisible: runner.group.visible, avatarShown: runner.shownStyle, avatarModel: runner.modelName,
+      cameraZ: camera.position.z, cameraY: camera.position.y, fov: camera.fov, runnerVisible: runner.group.visible,
       cameraView: settings.get().cameraView,
       dashRotation: state.renderCount % 30 === 0 ? road.dashRotation() : state.dashRotation,
       drawCalls: renderer.info.render.calls,

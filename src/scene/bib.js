@@ -1,11 +1,13 @@
-// 배번표: 캔버스에 그린 그림을 블록 몸통 등에 붙인다. 내 러너는 한 장, 친구들은 여러 장을 한 그림(아틀라스)에 모아 쓴다.
+// 배번표: 캔버스에 그린 그림을 캡슐 등의 곡면에 붙인다. 내 러너는 한 장, 친구들은 여러 장을 한 그림(아틀라스)에 모아 쓴다.
 import * as THREE from 'three';
 import { BIB, HEART, RUNNER } from '../config.js';
 
-/** 몸통 등에 붙은 평평한 판. 뒤(+z)를 향하고, 뒤에서 볼 때 u가 왼쪽→오른쪽 */
+/** 캡슐 등을 감싸는 곡면 조각. 뒤(+z)를 향하고, 뒤에서 볼 때 u가 왼쪽→오른쪽 */
 export function createBibGeometry() {
-  const g = new THREE.PlaneGeometry(BIB.widthM, BIB.heightM);
-  g.translate(0, BIB.centerYM, RUNNER.torsoSize[2] / 2 + 0.004); // 몸에 거의 붙게
+  const r = RUNNER.bodyRadiusM + 0.004; // 몸에 거의 붙게
+  const theta = BIB.widthM / r;
+  const g = new THREE.CylinderGeometry(r, r, BIB.heightM, 8, 1, true, -theta / 2, theta);
+  g.translate(0, BIB.centerYM, 0);
   return g;
 }
 
