@@ -118,6 +118,8 @@ export const SPEED_HOLD_REPEAT_MS = 100; // 0.1km/h씩 → 초당 1.0km/h
 // ── 목표 케이던스 (SPEC §3.1.1)
 export const CADENCE_TARGET_MIN_SPM = 100;
 export const CADENCE_TARGET_MAX_SPM = 210;
+/** 목표 케이던스가 있어도 이 속도까지는 몸에 맞는 박자, 사이에서 서서히 올라가 끝 속도부터 목표 (2026-12-11 사용자: 처음부터 목표 박자로 종종거리지 않게) */
+export const CADENCE_TARGET_RAMP_KMH = [6.5, 8.0];
 
 // ── 발소리 (SPEC §3.7) — Web Audio 합성, 파일 없음
 export const FOOTSTEP = {

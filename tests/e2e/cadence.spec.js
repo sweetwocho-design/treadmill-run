@@ -35,9 +35,9 @@ test('달리는 중에는 칸을 숨기고, 캐릭터가 목표 박자로 뛴다
   await page.goto('/?debug=1');
   await page.locator('#btn-start').click();
   await expect(page.locator('#cadence-panel')).toBeHidden();
-  await page.waitForTimeout(1500);
-  const spm = await page.evaluate(() => window.__game.spm);
-  expect(spm).toBeCloseTo(180, 0);
+  // 출발 직후엔 느려서 자연 박자 → 8km/h에 닿으면 목표 박자 (2026-12-11 사용자 요청)
+  expect(Number(await page.evaluate(() => window.__game.spm))).toBeLessThan(170);
+  await page.waitForFunction(() => Math.abs(Number(window.__game.spm) - 180) < 0.5, null, { timeout: 20000 });
   await page.screenshot({ path: 'tests/e2e/screenshots/t6_5-running.png' });
 
   await page.locator('#btn-start').click(); // 일시정지 → 다시 보임

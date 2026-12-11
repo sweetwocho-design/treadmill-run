@@ -7,7 +7,8 @@ test('시작하면 발소리가 케이던스 박자대로 예약된다 (5초 ≈
   await page.addInitScript(() => localStorage.setItem('treadmill-run.targetSpm', '170'));
   await page.goto('/?debug=1');
   await page.locator('#btn-start').click();
-  await page.waitForTimeout(1000);
+  // 출발하면 속도가 서서히 올라가고, 박자도 자연 박자에서 목표까지 따라 올라감 → 목표에 닿은 뒤 셈
+  await page.waitForFunction(() => Math.abs(Number(window.__game.spm) - 170) < 1, null, { timeout: 20000 });
   const before = await page.evaluate(() => window.__game.footsteps);
   await page.waitForTimeout(5000);
   const after = await page.evaluate(() => window.__game.footsteps);

@@ -120,7 +120,7 @@ describe('케이던스 부드러운 추종', () => {
 });
 
 describe('목표 케이던스 모드', () => {
-  it('목표를 정하면 속도와 상관없이 그 박자로 뛴다', () => {
+  it('목표를 정하면 달리는 속도(8km/h~)에서는 속도와 상관없이 그 박자로 뛴다', () => {
     const gait = createGait(1.7);
     gait.setTargetSpm(175);
     run(gait, 8, 2);
@@ -147,6 +147,19 @@ describe('목표 케이던스 모드', () => {
       } else seg = null;
     });
     expect(worst).toBeLessThan(0.01);
+  });
+
+  it('천천히 출발하면 자연 박자에서 시작해, 속도가 오르며 목표까지 올라간다 (2026-12-11 사용자 요청)', () => {
+    const gait = createGait(1.7);
+    gait.setTargetSpm(175);
+    run(gait, 4, 2); // 걷기: 목표가 아니라 몸에 맞는 박자
+    expect(gait.state.spm).toBeCloseTo(cadenceSpm(4, 1.7), 0);
+    run(gait, 7.25, 2); // 중간: 자연 박자와 목표 사이
+    const mid = gait.state.spm;
+    expect(mid).toBeGreaterThan(cadenceSpm(7.25, 1.7));
+    expect(mid).toBeLessThan(175);
+    run(gait, 8, 2); // 이 속도부터 목표
+    expect(gait.state.spm).toBeCloseTo(175, 1);
   });
 
   it('목표를 지우면 다시 추정값', () => {

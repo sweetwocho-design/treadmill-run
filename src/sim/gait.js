@@ -1,6 +1,7 @@
 // 걸음 모델: 속도·키 → 케이던스·걸음 길이, 그리고 거리로 진행하는 걸음 위상과 발 위치.
 // 발 미끄러짐 없음: 위상이 이동 거리로 진행하고, 디딤 중 발의 앞뒤 위치가 몸 이동과 정확히 반대로 움직인다.
 import {
+  CADENCE_TARGET_RAMP_KMH,
   CADENCE_SMOOTH_SEC, CADENCE_TABLE, FOOT_LIFT_M, GAIT_BRISK_TO_RUN_KMH, GAIT_WALK_TO_BRISK_KMH,
   REF_HEIGHT_M, STANCE_RATIO,
 } from '../config.js';
@@ -92,7 +93,11 @@ export function createGait(heightM = REF_HEIGHT_M) {
         state.spm = 0;
         return;
       }
-      const target = targetSpm ?? cadenceSpm(speedKmh, heightM);
+      const natural = cadenceSpm(speedKmh, heightM);
+      // 목표가 있어도 걷는 속도에선 자연 박자 → 달리기로 넘어가며 목표까지 서서히
+      const [rampFrom, rampTo] = CADENCE_TARGET_RAMP_KMH;
+      const k = Math.min(1, Math.max(0, (speedKmh - rampFrom) / (rampTo - rampFrom)));
+      const target = targetSpm === null ? natural : natural + (targetSpm - natural) * k;
       state.spm = state.spm === 0 ? target : state.spm + (target - state.spm) * (1 - Math.exp(-dtSec / smoothTau));
       state.stepLengthM = speedKmh / 3.6 / (state.spm / 60);
 
