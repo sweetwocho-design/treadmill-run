@@ -4,6 +4,7 @@ import { createCameraRig } from './scene/camera-rig.js';
 import { createRenderer } from './scene/renderer.js';
 import { createRoad } from './scene/road.js';
 import { createAvatarRunner } from './scene/avatar-runner.js';
+import { avatarModels } from './scene/avatar-models.js';
 import { createRemoteRunners, HEAD_Y } from './scene/remote-runners.js';
 import { createPassDetector } from './sim/pass-detector.js';
 import { createPassBubbles } from './ui/pass-bubbles.js';
@@ -55,7 +56,7 @@ const road = createRoad(scene);
 const avatarParam = debug ? params.get('avatar') : null;
 const avatarStyle = (s) => (avatarParam === 'capsule' || avatarParam === 'kaykit' ? avatarParam : s.avatar);
 const avatarModelParam = debug ? params.get('avatarModel') : null;
-const forcedModel = avatarModelParam && AVATAR.models.includes(avatarModelParam) ? avatarModelParam : null;
+const forcedModel = avatarModelParam && avatarModels.includes(avatarModelParam) ? avatarModelParam : null;
 const runner = createAvatarRunner(scene, 'kaykit', forcedModel ?? undefined);
 // 내 배번표: 같이 달리기에서 닉네임·번호를 정하기 전에는 "나"
 const profiles = createProfileStore();

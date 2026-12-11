@@ -1,5 +1,6 @@
 // 설정 저장 (localStorage). 값이 깨져 있거나 범위 밖이면 기본값·범위 안으로.
 import { AGE_YEARS, AVATAR, CAMERA_VIEW_ORDER, HEIGHT_CM, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
+import { avatarModels } from '../scene/avatar-models.js';
 
 const KEY = 'treadmill-run.settings';
 
@@ -9,7 +10,7 @@ const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.
 
 /** 숫자 항목의 허용 범위 */
 /** 글자 항목의 허용 값 */
-const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'], avatar: ['kaykit', 'capsule'], avatarModel: AVATAR.models };
+const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'], avatar: ['kaykit', 'capsule'], avatarModel: avatarModels };
 
 const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100], ageYears: [0, AGE_YEARS.max], maxHrBpm: [0, MAX_HR_BPM.max], learnedMaxHr: [0, MAX_HR_BPM.max] };
 

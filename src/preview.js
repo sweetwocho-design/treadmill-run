@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { AVATAR, MAX_PIXEL_RATIO } from './config.js';
 import { createModelAvatar } from './scene/model-avatar.js';
+import { avatarModelLabel, avatarModels } from './scene/avatar-models.js';
 import { createGait } from './sim/gait.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -37,7 +38,7 @@ addEventListener('resize', resize);
 resize();
 
 // ── 캐릭터 (게임과 같은 코드)
-const avatar = createModelAvatar(scene, import.meta.env.DEV && new URLSearchParams(location.search).has('local') ? 'bl4nk/male-hoodie' : AVATAR.model);
+const avatar = createModelAvatar(scene, avatarModels[0]);
 avatar.setBib({ nickname: '나' });
 const gait = createGait(1.7);
 
@@ -85,12 +86,10 @@ for (const b of clipButtons) {
 }
 
 // ── 캐릭터 바꾸기. 개발 서버에서만 BL4NK 평상복 시험 모델도 (라이선스 불분명 → 올리지 않은 이 PC의 파일)
-const BL4NK = ['bl4nk/male-hoodie', 'bl4nk/female-casual', 'bl4nk/male-casual', 'bl4nk/male-beach'];
-const LOCAL = import.meta.env.DEV && new URLSearchParams(location.search).has('local'); // ?local=1 (이 PC 개발 서버에서만)
-const MODELS = LOCAL ? [...BL4NK, ...AVATAR.models] : AVATAR.models;
+const MODELS = avatarModels;
 const showModel = () => {
   const n = avatar.modelName;
-  $('model-name').textContent = `${MODELS.indexOf(n) + 1}/${MODELS.length} ${n.replace('bl4nk/', 'BL4NK ')}`;
+  $('model-name').textContent = `${MODELS.indexOf(n) + 1}/${MODELS.length} ${avatarModelLabel(n)}`;
   // 비율 늘리기·달리기 A/B는 KayKit만
   for (const id of ['ratio', 'clip-row', 'values']) $(id).hidden = n.startsWith('bl4nk/');
 };
