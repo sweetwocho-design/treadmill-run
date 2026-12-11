@@ -5,7 +5,8 @@ import { gzipSync } from 'node:zlib';
 
 const BUDGET_KB = 250;
 const dir = 'dist/assets';
-const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
+// preview-*.js = 캐릭터 미리보기 화면 전용 (게임은 안 받음)
+const files = readdirSync(dir).filter((f) => f.endsWith('.js') && !f.startsWith('preview-'));
 if (files.length === 0) {
   console.error('dist/assets에 JS가 없어요. 먼저 npm run build');
   process.exit(1);

@@ -207,6 +207,8 @@ export function createModelAvatar(scene, initialName) {
     get modelName() { return name; },
     /** 다른 캐릭터로 갈아입기 @param {string} modelName */
     setModel(modelName) { if (modelName !== name) { name = modelName; load(modelName); } },
+    /** 비율(AVATAR 값)을 바꾼 뒤 다시 불러와 키·엉덩이 높이를 새로 잼 (미리보기 화면용) */
+    reload() { load(name); },
     /** @param {boolean} v */
     setVisible(v) { holder.visible = v && ready; },
     /** @param {{ nickname: string, number?: string | number | null }} b */

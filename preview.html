@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>캐릭터 미리보기</title>
+    <link rel="stylesheet" href="/src/preview.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="cams" class="row top">
+      <button type="button" data-cam="back" aria-pressed="true">뒤</button>
+      <button type="button" data-cam="side">옆</button>
+      <button type="button" data-cam="front">앞</button>
+      <button type="button" data-cam="spin">돌기</button>
+    </div>
+    <p id="hint">화면을 좌우로 끌면 돌아가요</p>
+    <section id="panel">
+      <div class="line">
+        <label for="speed">속도</label>
+        <input id="speed" type="range" min="0" max="14" step="0.5" value="9" />
+        <output id="speed-out"></output>
+      </div>
+      <div class="row">
+        <span class="lab">달리기</span>
+        <button type="button" data-clip="run" aria-pressed="true">B 팔 크게</button>
+        <button type="button" data-clip="jog">A 종종</button>
+      </div>
+      <div class="row">
+        <span class="lab">캐릭터</span>
+        <button type="button" id="model-next">바꾸기 ▶ <span id="model-name"></span></button>
+      </div>
+      <details>
+        <summary>몸 비율</summary>
+        <div class="line"><label for="legStretch">다리</label><input id="legStretch" type="range" min="1" max="2.4" step="0.05" /><output></output></div>
+        <div class="line"><label for="spineStretch">몸통</label><input id="spineStretch" type="range" min="1" max="1.8" step="0.05" /><output></output></div>
+        <div class="line"><label for="armStretch">팔</label><input id="armStretch" type="range" min="1" max="1.8" step="0.05" /><output></output></div>
+        <div class="line"><label for="headScale">머리</label><input id="headScale" type="range" min="0.5" max="1" step="0.02" /><output></output></div>
+        <div class="line"><label for="heightM">키(m)</label><input id="heightM" type="range" min="1.1" max="1.8" step="0.05" /><output></output></div>
+        <button type="button" id="reset">처음 값으로</button>
+      </details>
+      <p id="values"></p>
+      <a href="./" class="back">← 게임으로</a>
+    </section>
+    <script type="module" src="/src/preview.js"></script>
+  </body>
+</html>
