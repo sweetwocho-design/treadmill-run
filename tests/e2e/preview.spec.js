@@ -9,10 +9,10 @@ test('미리보기: 캐릭터가 뛰고, 바꾸기·비율 조절이 된다', as
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.__preview.spm)).toBeGreaterThan(140); // 9km/h 달리기 박자
   await page.locator('#model-next').click();
-  await expect(page.locator('#model-name')).toContainText('2/11 BL4NK male-hoodie');
+  await expect(page.locator('#model-name')).toContainText('2/12 포니테일 러너');
   await expect(page.locator('details summary')).toBeHidden(); // 비율 늘리기는 KayKit만
-  for (let i = 0; i < 4; i++) await page.locator('#model-next').click();
-  await expect(page.locator('#model-name')).toContainText('6/11 Rogue');
+  for (let i = 0; i < 5; i++) await page.locator('#model-next').click();
+  await expect(page.locator('#model-name')).toContainText('7/12 Rogue');
   await page.locator('details summary').click();
   await page.locator('#legStretch').fill('2');
   await page.locator('#legStretch').dispatchEvent('change');

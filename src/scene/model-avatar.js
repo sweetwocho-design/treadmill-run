@@ -36,9 +36,11 @@ const KITS = {
     bones: { chest: 'mixamorigSpine2', upperarml: 'mixamorigLeftArm', lowerarml: 'mixamorigLeftForeArm', upperarmr: 'mixamorigRightArm', lowerarmr: 'mixamorigRightForeArm' },
   },
 };
+// 포니테일 러너 (Meshy, 2026-12-11 사용자가 동작 여러 개 받음): 뼈대는 같고 걷기만 여자 걷기
+KITS.meshyPonytail = { ...KITS.meshy, walk: 'Walking_Woman', bib: () => [-0.06, 0.2] };
 /** @param {string} name */
 const kitOf = (name) => (name.startsWith('bl4nk/') ? KITS.bl4nk
-  : name.startsWith('meshy/') ? KITS.meshy : name.startsWith('_trial/') ? KITS.mine : KITS.kaykit);
+  : name === 'meshy/ponytail' ? KITS.meshyPonytail : name.startsWith('meshy/') ? KITS.meshy : name.startsWith('_trial/') ? KITS.mine : KITS.kaykit);
 /** @param {string} name 예: 'Rogue', 'bl4nk/male-hoodie' */
 export const avatarUrl = (name) => `${import.meta.env.BASE_URL}${kitOf(name).dir}${name}.glb`;
 
