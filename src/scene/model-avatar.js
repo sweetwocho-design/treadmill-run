@@ -23,9 +23,15 @@ const KITS = {
     stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.16],
     bones: { chest: 'Chest', upperarml: 'UpperArmL', lowerarml: 'LowerArmL', upperarmr: 'UpperArmR', lowerarmr: 'LowerArmR' },
   },
+  // 우리 캐릭터 시험 (2026-12-11): 콘셉트 그림 → 무료 AI 3D(TRELLIS) → Blender에서 Quaternius UAL 뼈대·조깅 동작(CC0)
+  mine: {
+    dir: 'models/', clipsFile: null, idle: 'idle', walk: 'walk', run: () => 'jog',
+    stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.26], bright: 1.35, // AI가 그림자를 색에 구워 넣어 어두움 → 밝게
+    bones: { chest: 'spine_03', upperarml: 'upperarm_l', lowerarml: 'lowerarm_l', upperarmr: 'upperarm_r', lowerarmr: 'lowerarm_r' },
+  },
 };
 /** @param {string} name */
-const kitOf = (name) => (name.startsWith('bl4nk/') ? KITS.bl4nk : KITS.kaykit);
+const kitOf = (name) => (name.startsWith('bl4nk/') ? KITS.bl4nk : name.startsWith('_trial/') ? KITS.mine : KITS.kaykit);
 /** @param {string} name 예: 'Rogue', 'bl4nk/male-hoodie' */
 export const avatarUrl = (name) => `${import.meta.env.BASE_URL}${kitOf(name).dir}${name}.glb`;
 
@@ -168,7 +174,7 @@ export function createModelAvatar(scene, initialName) {
       mesh.frustumCulled = false; // 뼈로 움직여 경계 상자가 안 맞음
       const old = /** @type {THREE.MeshStandardMaterial} */ (mesh.material);
       // 폰 발열: 장면의 다른 것과 같은 가벼운 재질. 색이 그림(map)이 아니라 재질 색인 모델도 있어 색도 옮김
-      mesh.material = new THREE.MeshLambertMaterial({ map: old.map, color: old.color, vertexColors: old.vertexColors });
+      mesh.material = new THREE.MeshLambertMaterial({ map: old.map, color: old.color.clone().multiplyScalar(nextKit.bright ?? 1), vertexColors: old.vertexColors });
       old.dispose();
     });
     for (const m of drop) { m.removeFromParent(); /** @type {THREE.Mesh} */ (m).geometry.dispose(); }

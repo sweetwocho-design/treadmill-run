@@ -91,7 +91,7 @@ const showModel = () => {
   const n = avatar.modelName;
   $('model-name').textContent = `${MODELS.indexOf(n) + 1}/${MODELS.length} ${avatarModelLabel(n)}`;
   // 비율 늘리기·달리기 A/B는 KayKit만
-  for (const id of ['ratio', 'clip-row', 'values']) $(id).hidden = n.startsWith('bl4nk/');
+  for (const id of ['ratio', 'clip-row', 'values']) $(id).hidden = !AVATAR.models.includes(n);
 };
 $('model-next').addEventListener('click', () => {
   const i = MODELS.indexOf(avatar.modelName);
