@@ -1,8 +1,9 @@
-// C1 블록 몸 러너: 큰 머리 + 몸통 + 팔·다리 두 마디 + 발 (2.5등신 느낌).
+// C1 블록 몸 러너: 둥근 큰 머리 + 머리카락 + 몸통 + 팔·다리 두 마디 + 손·발 (2.6등신, 메이플스토리2·동물의숲 느낌만).
 // 뼈대(빈 Object3D)로 자세를 잡고, 그림은 부위 종류마다 InstancedMesh 하나로 그린다(내 러너도 친구와 같은 방식)
-// → 사람 수와 상관없이 몸통·머리·팔다리·배번표·그림자 5 draw call.
+// → 사람 수와 상관없이 몸통·머리·머리카락·팔다리·배번표·그림자 6 draw call.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ELBOW_BEND_DEG, RUNNER, PASS } from '../config.js';
 import { bodyMotion } from '../sim/motion.js';
 import { createBibGeometry, createSingleBib } from './bib.js';
@@ -14,39 +15,31 @@ function mix(w, values) {
   return w.walk * values.walk + w.brisk * values.brisk + w.run * values.run;
 }
 
-/**
- * 머리 상자 면마다 색: 얼굴(앞 -z)·턱(아래)은 피부, 나머지(옆·위·뒤)는 기본 머리카락.
- * BoxGeometry 면 순서: +x, -x, +y, -y, +z, -z (면마다 꼭짓점 4개). 머리 모양 고르기는 C3.
- * @param {THREE.BufferGeometry} g
- */
-function paintHead(g) {
-  const skin = new THREE.Color(RUNNER.skinColor);
-  const hair = new THREE.Color(RUNNER.hairColor);
-  const faces = [hair, hair, hair, skin, hair, skin];
-  const n = g.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let v = 0; v < n; v++) faces[Math.floor(v / 4)].toArray(arr, v * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+/** 모서리가 둥근 상자, 아래 끝이 y = 0 */
+function roundBox([w, h, d], r, segments = 2) {
+  const g = new RoundedBoxGeometry(w, h, d, segments, Math.min(r, w / 2, h / 2, d / 2) * 0.999);
+  g.translate(0, h / 2, 0);
+  return g;
 }
 
-/** 러너 부위 모양. 팔·다리·발은 크기 1 상자 하나를 늘려 쓴다(한 InstancedMesh에 모으려고). */
+/** 러너 부위 모양. 팔·다리·발·손은 크기 1 상자 하나를 늘려 쓴다(한 InstancedMesh에 모으려고). */
 export function createRunnerGeometries() {
-  const [tw, th, td] = RUNNER.torsoSize;
-  const torso = new THREE.BoxGeometry(tw, th, td);
-  torso.translate(0, th / 2, 0);
-  const [hw, hh, hd] = RUNNER.headSize;
-  const head = new THREE.BoxGeometry(hw, hh, hd);
-  head.translate(0, hh / 2, 0);
-  paintHead(head);
+  const torso = roundBox(RUNNER.torsoSize, RUNNER.torsoRoundM, 1);
+  const head = roundBox(RUNNER.headSize, RUNNER.headRoundM, 3);
+  // 머리카락 = 정수리 덮개 + 뒷머리 (머리보다 조금 커서 뒤·옆에서도 머리와 구분됨)
+  const part = (h) => {
+    const g = roundBox(h.size, h.round, 2);
+    g.translate(0, h.y, h.z);
+    return g;
+  };
+  const hair = mergeGeometries([part(RUNNER.hairCap), part(RUNNER.hairBack)]);
   const limb = new THREE.BoxGeometry(1, 1, 1);
   const shadow = new THREE.CircleGeometry(0.42, 16);
   shadow.rotateX(-Math.PI / 2);
-  // 희미하게 그릴 친구용: 몸통 + 머리를 한 덩어리로 (draw call 하나)
-  const headOnTorso = head.clone();
-  headOnTorso.deleteAttribute('color'); // 희미한 덩어리는 한 색
-  headOnTorso.translate(0, HEAD_BASE_Y, 0);
-  const ghost = mergeGeometries([torso.clone(), headOnTorso]);
-  return { torso, head, limb, shadow, ghost, bib: createBibGeometry() };
+  // 희미하게 그릴 친구용: 몸통 + 머리 + 머리카락을 한 덩어리로 (draw call 하나)
+  const onTorso = (g) => { const c = g.clone(); c.translate(0, HEAD_BASE_Y, 0); return c; };
+  const ghost = mergeGeometries([torso.clone(), onTorso(head), onTorso(hair)]);
+  return { torso, head, hair, limb, shadow, ghost, bib: createBibGeometry() };
 }
 
 /** 팔·다리·발 조각 (limb 상자 인스턴스). color: 어느 색을 칠할지 */
@@ -56,6 +49,7 @@ const LIMB_PARTS = /** @type {const} */ ([
   ['leftLeg', 'thigh', 'pants'], ['rightLeg', 'thigh', 'pants'],
   ['leftLeg', 'shin', 'skin'], ['rightLeg', 'shin', 'skin'],
   ['leftFoot', 'mesh', 'shoe'], ['rightFoot', 'mesh', 'shoe'],
+  ['leftArm', 'hand', 'skin'], ['rightArm', 'hand', 'skin'],
 ]);
 export const LIMBS_PER_RUNNER = LIMB_PARTS.length;
 
@@ -117,10 +111,14 @@ export function buildRunnerRig() {
     const elbow = new THREE.Group();
     elbow.position.y = -RUNNER.upperArmM;
     const fore = hangingLimb(t, RUNNER.forearmM, t);
-    elbow.add(fore);
+    const hs = RUNNER.handSize;
+    const hand = new THREE.Object3D();
+    hand.scale.set(hs, hs, hs);
+    hand.position.y = -RUNNER.forearmM - hs / 2 + 0.02;
+    elbow.add(fore, hand);
     shoulder.add(upper, elbow);
     body.add(shoulder);
-    return { shoulder, elbow, upper, fore };
+    return { shoulder, elbow, upper, fore, hand };
   };
 
   const shadow = new THREE.Object3D();
@@ -272,12 +270,13 @@ export function createRunnerBatch(parent, max, bibMaterial) {
     return m;
   };
   const torsos = make(geo.torso, lambert(), 1);
-  const heads = make(geo.head, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), 1);
+  const heads = make(geo.head, lambert(), 1);
+  const hairs = make(geo.hair, lambert(), 1);
   const limbs = make(geo.limb, lambert(), LIMBS_PER_RUNNER);
   const bibs = make(geo.bib, bibMaterial, 1);
   const shadows = make(geo.shadow, shadowMat, 1);
   shadows.renderOrder = 1;
-  for (const m of [torsos, heads, limbs]) m.setColorAt(0, new THREE.Color()); // instanceColor 버퍼를 미리 만듦
+  for (const m of [torsos, heads, hairs, limbs]) m.setColorAt(0, new THREE.Color()); // instanceColor 버퍼를 미리 만듦
   const color = new THREE.Color();
   const colors = { shirt: 0, skin: RUNNER.skinColor, pants: RUNNER.pantsColor, shoe: RUNNER.shoeColor };
 
@@ -292,7 +291,9 @@ export function createRunnerBatch(parent, max, bibMaterial) {
       torsos.setMatrixAt(i, rig.torso.matrixWorld);
       torsos.setColorAt(i, color.setHex(shirtColor));
       heads.setMatrixAt(i, rig.head.matrixWorld);
-      heads.setColorAt(i, color.setHex(0xffffff)); // 색은 머리 상자에 칠해 둠(피부·머리카락)
+      heads.setColorAt(i, color.setHex(RUNNER.skinColor));
+      hairs.setMatrixAt(i, rig.head.matrixWorld);
+      hairs.setColorAt(i, color.setHex(RUNNER.hairColor));
       bibs.setMatrixAt(i, rig.bib.matrixWorld);
       shadows.setMatrixAt(i, rig.shadow.matrixWorld);
       for (let p = 0; p < LIMB_PARTS.length; p++) {
@@ -305,16 +306,16 @@ export function createRunnerBatch(parent, max, bibMaterial) {
     },
     /** 이번 프레임에 그릴 사람 수 */
     finish(count) {
-      for (const m of [torsos, heads, bibs, shadows]) { m.count = count; m.instanceMatrix.needsUpdate = true; }
+      for (const m of [torsos, heads, hairs, bibs, shadows]) { m.count = count; m.instanceMatrix.needsUpdate = true; }
       limbs.count = count * LIMBS_PER_RUNNER;
       limbs.instanceMatrix.needsUpdate = true;
-      for (const m of [torsos, heads, limbs]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      for (const m of [torsos, heads, hairs, limbs]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
     },
     geo,
   };
 }
 
-/** 내 러너: 블록 몸 하나 (친구와 같은 묶음 그리기, 5 draw call). */
+/** 내 러너: 블록 몸 하나 (친구와 같은 묶음 그리기, 6 draw call). */
 export function createRunner(scene) {
   const bib = createSingleBib();
   const view = new THREE.Group(); // 내 눈 시점에선 이 묶음을 숨김

@@ -66,42 +66,49 @@ export const CADENCE_TABLE = [
 ];
 export const GAIT_WALK_TO_BRISK_KMH = [5.0, 5.5]; // 이 사이에서 걷기 → 빠른 걸음 섞어 전환
 export const GAIT_BRISK_TO_RUN_KMH = [6.5, 7.0]; // 이 사이에서 빠른 걸음 → 달리기
-/** 한 발이 땅에 닿아 있는 비율(한 주기 중). 0.5 넘으면 두 발이 동시에 닿는 순간이 있음(걷기) */
-export const STANCE_RATIO = { walk: 0.62, brisk: 0.57, run: 0.38 };
-export const FOOT_LIFT_M = { walk: 0.07, brisk: 0.09, run: 0.16 };
+/** 한 발이 땅에 닿아 있는 비율(한 주기 중). 0.5 넘으면 두 발이 동시에 닿는 순간이 있음(걷기).
+ *  C1 다듬기(2026-12-11): 짧은 블록 다리로 닿도록 실제보다 짧게 → 통통 튀는 느낌. 발소리 박자·발 고정은 그대로 */
+export const STANCE_RATIO = { walk: 0.45, brisk: 0.36, run: 0.22 };
+export const FOOT_LIFT_M = { walk: 0.06, brisk: 0.08, run: 0.13 };
 export const CADENCE_SMOOTH_SEC = 0.5; // 속도가 바뀌면 이 시간에 걸쳐 박자가 따라감
 
-// ── 캡슐 러너 모양 (SPEC A3). 다리 없이 떠 있는 블록 발 — 발 위치가 곧 걸음 모델 값
-// C1 블록 몸 (2.5등신 느낌, 키 약 1.48m): 큰 머리 상자 + 몸통 상자 + 팔·다리 두 마디 + 발.
-// 발 위치는 걸음 모델(실제 보폭) 그대로 → 짧은 다리가 모자라면 다리 블록이 그만큼 늘어난다(발 미끄러짐 0).
+// C1 블록 몸 (2.6등신, 키 약 1.38m — 메이플스토리2·동물의숲 *느낌*): 둥근 큰 머리 + 머리카락 덩어리 + 작은 몸통 + 짧고 굵은 다리 + 긴 팔과 손.
+// 발 위치는 걸음 모델(실제 보폭) 그대로 → 다리가 모자라면 다리 블록이 그만큼 늘어난다(발 미끄러짐 0).
 export const RUNNER = {
-  hipHeightM: 0.6, // 엉덩이 관절 높이(선 자세, 무릎 살짝 굽음) = 몸통 그룹 원점
-  torsoSize: [0.4, 0.38, 0.26], // 폭·높이·두께 (엉덩이에서 위로)
-  neckM: 0.02,
-  headSize: [0.54, 0.5, 0.48], // 폭·높이·두께
-  footSize: [0.15, 0.09, 0.26], // 폭·높이·길이
+  hipHeightM: 0.46, // 엉덩이 관절 높이(선 자세, 무릎 살짝 굽음) = 몸통 그룹 원점
+  torsoSize: [0.38, 0.36, 0.26], // 폭·높이·두께 (엉덩이에서 위로)
+  torsoRoundM: 0.05,
+  neckM: 0,
+  headSize: [0.56, 0.52, 0.5], // 폭·높이·두께
+  headRoundM: 0.15, // 머리 모서리 둥글기
+  // 머리카락: 머리보다 조금 크게 덮는 덩어리 (머리 아래 끝 기준). 정수리 덮개 + 뒷머리. 모양 고르기는 C3
+  hairCap: { size: [0.6, 0.32, 0.56], y: 0.25, z: 0.015, round: 0.15 }, // y: 아래 끝 높이 → 앞에선 이마 위로 앞머리
+  hairBack: { size: [0.6, 0.42, 0.16], y: 0.1, z: 0.2, round: 0.07 },
+  footSize: [0.16, 0.1, 0.26], // 폭·높이·길이
   footSpreadM: 0.1, // 몸 가운데에서 좌우로 (다리도 같은 자리)
   ankleM: 0.07, // 발바닥 → 발목 높이
   ankleBackM: 0.04, // 발목은 발 가운데보다 조금 뒤(+z)
-  thighM: 0.27,
-  shinM: 0.27,
-  legThickM: 0.14,
-  shoulderHeightM: 0.33, // 몸통 그룹 안 높이 (엉덩이 위)
-  shoulderSpreadM: 0.26,
-  upperArmM: 0.2,
-  forearmM: 0.19,
-  armThickM: 0.11,
+  thighM: 0.2,
+  shinM: 0.2,
+  legThickM: 0.16,
+  shoulderHeightM: 0.31, // 몸통 그룹 안 높이 (엉덩이 위)
+  shoulderSpreadM: 0.25,
+  upperArmM: 0.21,
+  forearmM: 0.17,
+  armThickM: 0.12,
+  handSize: 0.13, // 손 (정육면체, 아래팔 끝)
   bodyColor: 0xff8a3d, // 내 윗옷 (친구는 사람마다 색)
   skinColor: 0xffd2a8,
-  hairColor: 0x7a5238, // 기본 머리카락 (C3에서 고르기)
+  hairColor: 0x8a5a3c, // 기본 머리카락 (C3에서 고르기)
   pantsColor: 0x2f3e5c,
   shoeColor: 0xf4f6fa,
   stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
 };
-/** 머리 꼭대기 높이 (선 자세) */
-export const RUNNER_TOP_M = RUNNER.hipHeightM + RUNNER.torsoSize[1] + RUNNER.neckM + RUNNER.headSize[1];
-/** 팔꿈치 굽힘(도) — 동작별 */
-export const ELBOW_BEND_DEG = { walk: 12, brisk: 90, run: 80 };
+/** 머리 꼭대기 높이 (선 자세, 머리카락 포함) */
+export const RUNNER_TOP_M = RUNNER.hipHeightM + RUNNER.torsoSize[1] + RUNNER.neckM
+  + Math.max(RUNNER.headSize[1], RUNNER.hairCap.y + RUNNER.hairCap.size[1]);
+/** 팔꿈치 굽힘(도) — 동작별. 블록 몸은 덜 굽혀 뒤에서도 팔이 길게 보이게 */
+export const ELBOW_BEND_DEG = { walk: 10, brisk: 45, run: 40 };
 
 // ── 몸 반동 (SPEC §3.2). 걷기·빠른 걸음은 고정값, 달리기는 [속도 km/h, 값] 표(사이 보간, 끝은 고정)
 export const MOTION = {

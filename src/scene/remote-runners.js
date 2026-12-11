@@ -1,5 +1,5 @@
 // 친구 러너들: 내 러너와 같은 뼈대·자세·묶음 그리기 코드를 쓴다(부위 종류마다 InstancedMesh 하나)
-// → 친구가 몇 명이든 draw call은 5개. 누구인지는 등에 붙은 배번표(닉네임+번호)로 알아본다(ideas §12).
+// → 친구가 몇 명이든 draw call은 6개. 누구인지는 등에 붙은 배번표(닉네임+번호)로 알아본다(ideas §12).
 // 내 캐릭터를 가리는 친구(내 뒤 바로, 카메라와 나 사이)는 반투명 몸통+머리 한 덩어리로만 그린다(+1 draw call, 있을 때만).
 import * as THREE from 'three';
 import { BIB, FRIENDS, PASS, RUNNER, RUNNER_TOP_M } from '../config.js';
