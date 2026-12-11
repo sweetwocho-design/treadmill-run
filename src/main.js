@@ -236,6 +236,7 @@ const state = {
   footLog: [],
 };
 if (debug) window.__game = state;
+if (debug) window.__gesture = (kind) => runner.gesture(kind); // 테스트용: 손동작 바로 보기
 
 /** 1초마다: 유지된 심박이 지금 최대심박(자동일 때만)보다 높으면 배운 값으로 저장 → 단계가 바로 다시 계산됨 */
 function learnMaxHr(nowSec) {

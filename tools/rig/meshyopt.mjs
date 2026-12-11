@@ -1,10 +1,11 @@
 // Meshy 캐릭터 줄이기: 쓰는 동작만, 서 있기(Idle) 자세 만들기, 색 그림만 1024 webp, 양자화
-// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03
+// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03 (TEX=1024로 색 그림 크기)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, quantize, textureCompress } from '@gltf-transform/functions';
 import sharp from 'sharp';
 const [src, out, ...keep] = process.argv.slice(2);
+const SIZE = Number(process.env.TEX ?? 2048); // 색 그림 크기 (2026-12-11 사용자: 1024는 화질이 아쉬움)
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(src);
 const root = doc.getRoot();
@@ -27,13 +28,38 @@ for (const ch of walk.listChannels()) {
   const smp = doc.createAnimationSampler().setInput(inp).setOutput(outp).setInterpolation('LINEAR');
   idle.addSampler(smp).addChannel(doc.createAnimationChannel().setTargetNode(ch.getTargetNode()).setTargetPath(ch.getTargetPath()).setSampler(smp));
 }
+// 바지↔손 떼기: 차렷 자세에서 손이 바지 옆에 닿아, 바지 점이 손 뼈에도 붙어 있음 → 팔 들면 바지가 딸려 올라감.
+// 한 점이 팔 쪽과 다리·엉덩이 쪽 뼈에 같이 붙어 있으면, 더 많이 붙은 쪽만 남김 (허리 위 몸통은 안 건드림)
+const ARM = /Shoulder|Arm|Hand/, LOWER = /Hips|UpLeg|Leg$|Foot|Toe/;
+for (const node of root.listNodes()) {
+  const skin = node.getSkin(); const mesh = node.getMesh(); if (!skin || !mesh) continue;
+  const names = skin.listJoints().map((j) => j.getName());
+  const cat = names.map((n) => (ARM.test(n) ? 1 : LOWER.test(n) ? 2 : 0));
+  let fixed = 0;
+  for (const prim of mesh.listPrimitives()) {
+    const J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0');
+    const j = [0, 0, 0, 0], w = [0, 0, 0, 0];
+    for (let i = 0; i < J.getCount(); i++) {
+      J.getElement(i, j); W.getElement(i, w);
+      let arm = 0, low = 0;
+      for (let k = 0; k < 4; k++) { if (cat[j[k]] === 1) arm += w[k]; if (cat[j[k]] === 2) low += w[k]; }
+      if (arm === 0 || low === 0) continue;
+      const drop = arm > low ? 2 : 1;
+      for (let k = 0; k < 4; k++) if (cat[j[k]] === drop) w[k] = 0;
+      const sum = w[0] + w[1] + w[2] + w[3];
+      for (let k = 0; k < 4; k++) w[k] /= sum;
+      W.setElement(i, w); fixed++;
+    }
+  }
+  console.log('reweighted verts', fixed);
+}
 const want = new Set(['Idle', ...keep]);
 for (const a of root.listAnimations()) if (!want.has(a.getName())) a.dispose();
 // 게임 재질(Lambert)은 색 그림만 씀
 for (const m of root.listMaterials()) { m.setNormalTexture(null); m.setMetallicRoughnessTexture(null); m.setOcclusionTexture(null); }
 await doc.transform(
   prune(), dedup(),
-  textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 85 }),
+  textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [SIZE, SIZE], quality: 90 }),
   quantize(),
 );
 await io.write(out, doc);
