@@ -1,14 +1,12 @@
-// 캐릭터 미리보기 (2026-12-11 사용자 요청: 게임에 넣기 전에 뛰는 모습·비율을 먼저 보고 정하기).
+// 캐릭터 미리보기 (2026-12-11 사용자 요청: 게임에 넣기 전에 뛰는 모습을 먼저 보고 정하기).
 // 게임과 같은 코드(걸음 모델 + model-avatar)로 제자리에서 뜀 → 여기서 본 모습이 게임에서도 그대로 나옴.
 import * as THREE from 'three';
-import { AVATAR, MAX_PIXEL_RATIO } from './config.js';
+import { MAX_PIXEL_RATIO } from './config.js';
 import { createModelAvatar } from './scene/model-avatar.js';
 import { avatarModelLabel, avatarModels } from './scene/avatar-models.js';
 import { createGait } from './sim/gait.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const DEFAULTS = { legStretch: AVATAR.legStretch, spineStretch: AVATAR.spineStretch, armStretch: AVATAR.armStretch, headScale: AVATAR.headScale, heightM: AVATAR.heightM };
-const KEYS = /** @type {(keyof typeof DEFAULTS)[]} */ (Object.keys(DEFAULTS));
 
 // ── 장면: 하늘·바닥(트레드밀처럼 흘러가는 줄)·빛. 30fps
 const canvas = /** @type {HTMLCanvasElement} */ ($('view'));
@@ -76,22 +74,11 @@ const showSpeed = () => {
 };
 speed.addEventListener('input', showSpeed);
 
-// ── 달리기 동작 고르기
-const clipButtons = document.querySelectorAll('[data-clip]');
-for (const b of clipButtons) {
-  b.addEventListener('click', () => {
-    AVATAR.runClip = /** @type {HTMLElement} */ (b).dataset.clip;
-    for (const o of clipButtons) o.setAttribute('aria-pressed', String(o === b));
-  });
-}
-
-// ── 캐릭터 바꾸기. 개발 서버에서만 BL4NK 평상복 시험 모델도 (라이선스 불분명 → 올리지 않은 이 PC의 파일)
+// ── 캐릭터 바꾸기
 const MODELS = avatarModels;
 const showModel = () => {
   const n = avatar.modelName;
   $('model-name').textContent = `${MODELS.indexOf(n) + 1}/${MODELS.length} ${avatarModelLabel(n)}`;
-  // 비율 늘리기·달리기 A/B는 KayKit만
-  for (const id of ['ratio', 'clip-row', 'values']) $(id).hidden = !AVATAR.models.includes(n);
 };
 $('model-next').addEventListener('click', () => {
   const i = MODELS.indexOf(avatar.modelName);
@@ -99,23 +86,6 @@ $('model-next').addEventListener('click', () => {
   showModel();
 });
 showModel();
-
-// ── 몸 비율 (손을 떼면 다시 불러와 키를 새로 잼)
-const showValues = () => {
-  for (const k of KEYS) {
-    const input = /** @type {HTMLInputElement} */ ($(k));
-    input.value = String(AVATAR[k]);
-    /** @type {HTMLElement} */ (input.nextElementSibling).textContent = Number(AVATAR[k]).toFixed(2);
-  }
-  $('values').textContent = `지금 값: 다리 ${AVATAR.legStretch} · 몸통 ${AVATAR.spineStretch} · 팔 ${AVATAR.armStretch} · 머리 ${AVATAR.headScale} · 키 ${AVATAR.heightM}m (이 값을 알려 주시면 게임에 넣어요)`;
-};
-for (const k of KEYS) {
-  const input = /** @type {HTMLInputElement} */ ($(k));
-  input.addEventListener('input', () => { /** @type {HTMLElement} */ (input.nextElementSibling).textContent = Number(input.value).toFixed(2); });
-  input.addEventListener('change', () => { AVATAR[k] = Number(input.value); showValues(); avatar.reload(); });
-}
-$('reset').addEventListener('click', () => { Object.assign(AVATAR, DEFAULTS); showValues(); avatar.reload(); });
-showValues();
 
 // ── 그리기 (30fps)
 const FRAME_MS = 1000 / 30;

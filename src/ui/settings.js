@@ -69,7 +69,7 @@ export function createSettingsScreen(settings) {
     $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
   }
 
-  // 내 캐릭터 모양: 사람 모델 / 캡슐, 그리고 BL4NK 4명 + KayKit 6명 차례로 갈아입기
+  // 내 캐릭터 모양: 사람 모델 / 캡슐, 그리고 우리 캐릭터 차례로 갈아입기
   const avatarButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-avatar]'));
   for (const b of avatarButtons) b.addEventListener('click', () => settings.set({ avatar: b.dataset.avatar }));
   $('btn-avatar-next').addEventListener('click', () => {

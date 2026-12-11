@@ -1,4 +1,4 @@
-// 내 러너 겉모습 고르기: 캡슐(걸음·위치 계산 담당, 늘 돌아감) 위에 KayKit 캐릭터를 씌우거나, 캡슐 그대로.
+// 내 러너 겉모습 고르기: 캡슐(걸음·위치 계산 담당, 늘 돌아감) 위에 우리 캐릭터 모델을 씌우거나, 캡슐 그대로.
 // 모델이 아직 안 왔거나 못 불러오면 캡슐이 보인다.
 import { AVATAR } from '../config.js';
 import { createModelAvatar } from './model-avatar.js';

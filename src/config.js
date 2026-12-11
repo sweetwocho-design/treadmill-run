@@ -87,25 +87,13 @@ export const RUNNER = {
   limbColor: 0x2f3e5c,
   stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
 };
-// ── KayKit 캐릭터 시험 (2026-12-11 사용자 결정: 무료 KayKit을 먼저 넣어 느낌 확인). public/models/kaykit, CC0
+// ── 내 캐릭터 모델 (우리 캐릭터, Meshy. public/models/meshy). 2026-12-11 사용자 결정: BL4NK·KayKit 삭제
 // 캡슐 러너는 걸음·위치 계산용으로 그대로 두고 그 위에 모델을 씌움 (설정에서 캡슐로 되돌릴 수 있음)
 export const AVATAR = {
-  models: ['Rogue', 'Ranger', 'Mage', 'Knight', 'Barbarian', 'Rogue_Hooded'], // KayKit 6명 (설정 목록에서는 BL4NK 4명 다음)
-  model: 'meshy/headband', // 처음 캐릭터 (우리 캐릭터 머리띠 청년, Meshy. 2026-12-11 사용자 결정)
-  heightM: 1.5, // 늘린 뒤 키 (캡슐 1.53m와 비슷하게 — 사용자: "처음 컨셉 크기, 너무 꼬꼬마")
-  // 비율 바꾸기: 뼈 사이 길이를 늘리고 머리를 줄여 덜 아기 같게 (1 = 원래)
-  legStretch: 1.75, // 허벅지·종아리
-  spineStretch: 1.35, // 허리·가슴
-  armStretch: 1.3, // 위팔·아래팔
-  headScale: 0.72,
+  model: 'meshy/headband', // 처음 캐릭터 (머리띠 청년)
   facingY: Math.PI, // 모델 앞(+z)을 길 앞(-z)으로
-  hideMesh: /_Cape$/, // 뒤에서 보면 몸을 다 가리는 망토는 뺌
-  walkClip: 'walk', // 걷기·빠른 걸음
-  runClip: 'run', // 달리기 (Running_B: 팔을 크게 흔드는 조깅. 'jog' = 종종걸음 Running_A)
   clipPhaseOffset: 0, // 동작 박자를 발 디딤에 맞추는 위상 보정 (0~1)
   bibScale: 0.7, // 배번표 크기 (캡슐 대비)
-  bibUpM: -0.13, // 가슴 뼈에서 위로 (머리카락에 안 가리게 아래로)
-  bibBackM: 0.3, // 가슴 뼈에서 뒤로 (등 표면 밖으로)
 };
 
 /** 팔꿈치 굽힘(도) — 동작별 */

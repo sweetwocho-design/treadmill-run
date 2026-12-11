@@ -52,7 +52,7 @@ const debugGroup = debug && params.has('group'); // ?group=1 가짜 친구로 �
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('scene'));
 const { renderer, scene, camera } = createRenderer(canvas);
 const road = createRoad(scene);
-// 내 캐릭터 겉모습: 설정(KayKit 시험 / 캡슐). 디버그: ?avatar=capsule|kaykit, ?avatarModel=Rogue
+// 내 캐릭터 겉모습: 설정(사람 모델 / 캡슐). 디버그: ?avatar=capsule|kaykit('kaykit' = 사람 모델, 저장값 이름 유지), ?avatarModel=meshy/ponytail
 const avatarParam = debug ? params.get('avatar') : null;
 const avatarStyle = (s) => (avatarParam === 'capsule' || avatarParam === 'kaykit' ? avatarParam : s.avatar);
 const avatarModelParam = debug ? params.get('avatarModel') : null;

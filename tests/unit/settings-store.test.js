@@ -148,7 +148,7 @@ describe('설정 항목: 나이·성별·최대심박 (B3-2)', () => {
   });
 });
 
-describe('캐릭터 모양 (KayKit 시험)', () => {
+describe('캐릭터 모양 (사람 모델 / 캡슐)', () => {
   it('목록에 없는 캐릭터·모양은 기본값으로', () => {
     const mem = new Map();
     const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
@@ -156,7 +156,10 @@ describe('캐릭터 모양 (KayKit 시험)', () => {
     s.set({ avatar: 'robot', avatarModel: '../../etc' });
     expect(s.get().avatar).toBe('kaykit');
     expect(s.get().avatarModel).toBe('meshy/headband');
-    s.set({ avatar: 'capsule', avatarModel: 'Mage' });
-    expect(s.get()).toMatchObject({ avatar: 'capsule', avatarModel: 'Mage' });
+    s.set({ avatar: 'capsule', avatarModel: 'meshy/ponytail' });
+    expect(s.get()).toMatchObject({ avatar: 'capsule', avatarModel: 'meshy/ponytail' });
+    // 지운 캐릭터(BL4NK)를 골라 저장해 뒀던 사람은 다음에 열면 처음 캐릭터로
+    mem.set('treadmill-run.settings', JSON.stringify({ avatarModel: 'bl4nk/male-hoodie' }));
+    expect(createSettingsStore(storage).get().avatarModel).toBe('meshy/headband');
   });
 });
