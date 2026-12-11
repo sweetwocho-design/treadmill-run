@@ -38,6 +38,7 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.mesh.remove_doubles(threshold=0.0005); bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.shade_flat()  # 면마다 각진 로우폴리 느낌
 def verts(): return [mesh.matrix_world @ v.co for v in mesh.data.vertices]
 V = verts()
 zmin = min(v.z for v in V); zmax = max(v.z for v in V)

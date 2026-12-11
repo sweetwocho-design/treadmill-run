@@ -26,7 +26,7 @@ const KITS = {
   // 우리 캐릭터 시험 (2026-12-11): 콘셉트 그림 → 무료 AI 3D(TRELLIS) → Blender에서 Quaternius UAL 뼈대·조깅 동작(CC0)
   mine: {
     dir: 'models/', clipsFile: null, idle: 'idle', walk: 'walk', run: () => 'jog',
-    stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.26], bright: 1.35, // AI가 그림자를 색에 구워 넣어 어두움 → 밝게
+    stretch: false, heightM: () => 1.6, bib: () => [-0.12, 0.26], // 색: tools/rig/recolor.py로 콘셉트 그림 색 몇 가지로 다시 칠함
     bones: { chest: 'spine_03', upperarml: 'upperarm_l', lowerarml: 'lowerarm_l', upperarmr: 'upperarm_r', lowerarmr: 'lowerarm_r' },
   },
 };
