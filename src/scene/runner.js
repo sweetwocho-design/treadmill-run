@@ -326,6 +326,7 @@ export function createRunner(scene) {
   const pose = createRunnerPose();
   /** @type {{ kind: 'fight' | 'clap', t: number } | null} */
   let gesture = null;
+  let hidden = false; // 다른 캐릭터 모델을 씌울 때 (위치·걸음 계산은 계속)
 
   return {
     group: rig.group,
@@ -338,7 +339,7 @@ export function createRunner(scene) {
     update(gait, x, distanceM, dtSec) {
       if (gesture) { gesture.t += dtSec / PASS.gestureSec; if (gesture.t >= 1) gesture = null; }
       pose(rig, gait, x, distanceM, dtSec, gesture);
-      view.visible = rig.group.visible;
+      view.visible = rig.group.visible && !hidden;
       if (!view.visible) return;
       rig.group.updateMatrixWorld(true);
       batch.write(0, rig, RUNNER.bodyColor);
@@ -347,5 +348,9 @@ export function createRunner(scene) {
     /** 지나칠 때 손동작 시작 @param {'fight' | 'clap'} kind */
     gesture(kind) { gesture = { kind, t: 0 }; },
     get gestureKind() { return gesture?.kind ?? null; },
+    /** 지금 손동작 상태 (모델 캐릭터가 같이 따라 하게) */
+    get gestureState() { return gesture; },
+    /** @param {boolean} v 블록 몸을 숨길지 */
+    setHidden(v) { hidden = v; },
   };
 }

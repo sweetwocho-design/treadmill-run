@@ -104,6 +104,18 @@ export const RUNNER = {
   shoeColor: 0xf4f6fa,
   stopBlendSec: 0.3, // 멈추면 이 시간 안에 선 자세로
 };
+// C-A 시험: Kenney Mini Characters(CC0) 모델 (public/models/kenney). 블록 몸은 설정에서 고를 수 있게 남김
+export const AVATAR = {
+  model: 'character-male-e', // 처음 캐릭터 (설정 "캐릭터 바꾸기"로 아래 목록을 차례로)
+  models: ['character-male-e', 'character-female-f', 'character-male-a', 'character-female-a', 'character-male-c', 'character-female-e',
+    'character-male-f', 'character-female-b', 'character-male-d', 'character-female-c', 'character-male-g', 'character-female-d', 'character-male-b'],
+  heightM: 1.3,
+  facingY: Math.PI, // 모델 앞(+z)을 길 앞(-z)으로
+  clipPhaseOffset: 0, // 동작 박자를 발 디딤에 맞추는 위상 보정 (0~1)
+  bibScale: 0.6, // 배번표 크기 (블록 몸 대비)
+  bibY: 0.065, // 몸통 뼈 안 높이 (모델 원래 단위, 머리에 안 가리게)
+  bibZ: -0.17, // 몸통 뼈 안 뒤쪽 (모델 원래 단위, 뒤 = -z)
+};
 /** 머리 꼭대기 높이 (선 자세, 머리카락 포함) */
 export const RUNNER_TOP_M = RUNNER.hipHeightM + RUNNER.torsoSize[1] + RUNNER.neckM
   + Math.max(RUNNER.headSize[1], RUNNER.hairCap.y + RUNNER.hairCap.size[1]);

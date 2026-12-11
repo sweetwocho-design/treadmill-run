@@ -1,4 +1,4 @@
-import { AGE_YEARS, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
+import { AGE_YEARS, AVATAR, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
 import { effectiveMaxHr } from '../sim/heart-zones.js';
 import { holdToRepeat } from './controls.js';
 import { createOverlay } from './overlays.js';
@@ -68,6 +68,16 @@ export function createSettingsScreen(settings) {
     $(id).addEventListener('click', () => settings.set({ [key]: !settings.get()[key] }));
   }
 
+  // 내 캐릭터 모양: 귀여운(시험, Kenney 모델) / 블록
+  const avatarButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-avatar]'));
+  for (const b of avatarButtons) b.addEventListener('click', () => settings.set({ avatar: b.dataset.avatar }));
+  // 시험용 캐릭터 13명을 차례로 갈아입기 (누르면 귀여운 쪽으로)
+  $('btn-avatar-next').addEventListener('click', () => {
+    const list = AVATAR.models;
+    const i = list.indexOf(settings.get().avatarModel);
+    settings.set({ avatar: 'kenney', avatarModel: list[(i + 1) % list.length] });
+  });
+
   const viewButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#overlay-settings .seg[data-view]'));
   for (const b of viewButtons) b.addEventListener('click', () => settings.set({ cameraView: b.dataset.view }));
 
@@ -78,6 +88,9 @@ export function createSettingsScreen(settings) {
   const render = (s) => {
     for (const b of hudButtons) b.setAttribute('aria-checked', String(b.dataset.hud === s.hudSize));
     for (const b of viewButtons) b.setAttribute('aria-checked', String(b.dataset.view === s.cameraView));
+    for (const b of avatarButtons) b.setAttribute('aria-checked', String(b.dataset.avatar === s.avatar));
+    $('avatar-index').textContent = `${AVATAR.models.indexOf(s.avatarModel) + 1}/${AVATAR.models.length}`;
+    $('btn-avatar-next').hidden = s.avatar !== 'kenney';
     $('height-value').textContent = String(s.heightCm);
     $('volume-value').textContent = String(s.volume);
     $('weight-value').textContent = s.weightKg > 0 ? String(s.weightKg) : '—';
