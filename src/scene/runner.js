@@ -181,5 +181,9 @@ export function createRunner(scene) {
     /** 지나칠 때 손동작 시작 @param {'fight' | 'clap'} kind */
     gesture(kind) { gesture = { kind, t: 0 }; },
     get gestureKind() { return gesture?.kind ?? null; },
+    /** 지금 손동작 상태 (씌운 캐릭터가 같이 따라 하게) */
+    get gestureState() { return gesture; },
+    /** 캡슐 모양만 숨김 (다른 캐릭터를 씌울 때. 위치·걸음 계산은 계속) @param {boolean} v */
+    setHidden(v) { for (const c of rig.group.children) c.visible = !v; for (const c of rig.body.children) c.visible = !v; },
   };
 }

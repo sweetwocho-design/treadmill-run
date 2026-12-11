@@ -1,15 +1,15 @@
 // 설정 저장 (localStorage). 값이 깨져 있거나 범위 밖이면 기본값·범위 안으로.
-import { AGE_YEARS, CAMERA_VIEW_ORDER, HEIGHT_CM, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
+import { AGE_YEARS, AVATAR, CAMERA_VIEW_ORDER, HEIGHT_CM, MAX_HR_BPM, WEIGHT_KG } from '../config.js';
 
 const KEY = 'treadmill-run.settings';
 
-/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number, heartShow: string, learnedMaxHr: number }} Settings */
+/** @typedef {{ cameraShake: boolean, cameraView: string, heightCm: number, weightKg: number, sound: boolean, volume: number, showDebug: boolean, hudSize: string, ageYears: number, sex: string, maxHrBpm: number, heartShow: string, learnedMaxHr: number, avatar: string, avatarModel: string }} Settings */
 /** @type {Settings} */
-const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0 };
+const DEFAULTS = { cameraShake: true, cameraView: 'follow', heightCm: HEIGHT_CM.default, weightKg: 0, sound: true, volume: 60, showDebug: false, hudSize: 'compact', ageYears: 0, sex: 'none', maxHrBpm: 0, heartShow: 'zone', learnedMaxHr: 0, avatar: 'kaykit', avatarModel: AVATAR.model };
 
 /** 숫자 항목의 허용 범위 */
 /** 글자 항목의 허용 값 */
-const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'] };
+const CHOICES = { cameraView: CAMERA_VIEW_ORDER, hudSize: ['compact', 'big'], sex: ['none', 'male', 'female'], heartShow: ['zone', 'bpm'], avatar: ['kaykit', 'capsule'], avatarModel: AVATAR.models };
 
 const RANGES = { heightCm: [HEIGHT_CM.min, HEIGHT_CM.max], weightKg: [0, WEIGHT_KG.max], volume: [0, 100], ageYears: [0, AGE_YEARS.max], maxHrBpm: [0, MAX_HR_BPM.max], learnedMaxHr: [0, MAX_HR_BPM.max] };
 
