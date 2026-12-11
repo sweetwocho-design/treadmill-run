@@ -15,16 +15,18 @@ const MESHY = {
   // Meshy Pro로 만든 우리 캐릭터 (2026-12-11 사용자 결제, 상업 이용 가능 라이선스). public/models/meshy.
   // Mixamo 뼈 이름(three.js가 ':'를 지움), 서 있기는 걷기 평균 자세 (tools/rig/meshyopt.mjs)
   dir: 'models/', idle: 'Idle', walk: 'Walking', run: () => 'Running',
-  heightM: () => 1.6, bib: () => [-0.12, 0.2],
-  bones: { chest: 'mixamorigSpine2', upperarml: 'mixamorigLeftArm', lowerarml: 'mixamorigLeftForeArm', upperarmr: 'mixamorigRightArm', lowerarmr: 'mixamorigRightForeArm' },
+  heightM: () => 1.6, bib: () => [-0.12, 0.12],
+  // 지나칠 때 파이팅: Meshy '손 흔들며 달리기'에서 손 흔드는 구간(초)의 오른팔만 씀 (다리는 박자 맞춘 달리기 그대로)
+  wave: { clip: 'Hello_Run', from: 0.75, to: 2.0, bones: /^mixamorigRight(Shoulder|Arm|ForeArm|Hand)/ },
+  bones: { chest: 'mixamorigSpine2', back: 'mixamorigSpine1', upperarml: 'mixamorigLeftArm', lowerarml: 'mixamorigLeftForeArm', upperarmr: 'mixamorigRightArm', lowerarmr: 'mixamorigRightForeArm' },
 };
 const KITS = {
   meshy: MESHY,
   // 포니테일 러너: 뼈대는 같고 걷기만 여자 걷기
-  meshyPonytail: { ...MESHY, walk: 'Walking_Woman', bib: () => [-0.06, 0.2] },
+  meshyPonytail: { ...MESHY, walk: 'Walking_Woman', bib: () => [-0.06, 0.12] },
   // 무료로 만든 시험판 (이 PC의 ?local=1에서만): TRELLIS → Blender에서 Quaternius UAL 뼈대·조깅 동작(CC0)
   mine: {
-    ...MESHY, idle: 'idle', walk: 'walk', run: () => 'jog', bib: () => [-0.12, 0.26],
+    ...MESHY, idle: 'idle', walk: 'walk', run: () => 'jog', bib: () => [-0.12, 0.26], wave: null,
     bones: { chest: 'spine_03', upperarml: 'upperarm_l', lowerarml: 'lowerarm_l', upperarmr: 'upperarm_r', lowerarmr: 'lowerarm_r' },
   },
 };
@@ -82,6 +84,8 @@ export function createModelAvatar(scene, initialName) {
   /** @type {THREE.AnimationMixer | null} */ let mixer = null;
   /** @type {Record<string, THREE.AnimationAction>} */ let actions = {};
   /** @type {Record<string, THREE.Object3D | undefined>} */ let bones = {};
+  /** 손 흔들기 동작의 오른팔 뼈와 그 회전 값 읽개 @type {{ bone: THREE.Object3D, interp: THREE.Interpolant }[]} */ let waveTracks = [];
+  const chestRest = new THREE.Quaternion(); // 선 자세의 가슴 방향 (배번표 기울기 기준)
   let kit = kitOf(initialName);
   let moveBlend = 0;
   let idleSec = 0;
@@ -135,13 +139,24 @@ export function createModelAvatar(scene, initialName) {
       a.play();
       nextActions[clip.name] = a;
     }
+    /** @type {typeof waveTracks} */ const nextWave = [];
+    const waveClip = nextKit.wave && clips.find((c) => c.name === nextKit.wave.clip);
+    for (const t of waveClip?.tracks ?? []) {
+      const [node, prop] = t.name.split('.');
+      const bone = next.getObjectByName(node);
+      if (prop === 'quaternion' && bone && nextKit.wave.bones.test(node)) nextWave.push({ bone, interp: t.createInterpolant() });
+    }
     if (model) { holder.remove(model); disposeModel(model); }
     model = next;
     mixer = nextMixer;
     actions = nextActions;
     bones = nextBones;
+    waveTracks = nextWave;
     kit = nextKit;
     holder.add(model);
+    holder.updateMatrixWorld(true);
+    const backBone = bones.back ?? bones.chest;
+    if (backBone) chestRest.copy(holderQuat(backBone)); // 아직 동작 전 = 선 자세
     ready = true;
   }
 
@@ -162,7 +177,13 @@ export function createModelAvatar(scene, initialName) {
     a.time = (((t01 % 1) + 1) % 1) * a.getClip().duration;
   }
 
-  /** 지나칠 때 손동작: fight = 오른팔 번쩍, clap = 두 팔을 머리 위로 (뒤에서도 보이게) */
+  /** 뼈 방향을 holder 기준으로 @param {THREE.Object3D} bone */
+  function holderQuat(bone) {
+    holder.getWorldQuaternion(_qp).invert();
+    return _qp.multiply(bone.getWorldQuaternion(_qb));
+  }
+
+  /** 지나칠 때 손동작: fight = 손 흔들기(동작이 있으면) 또는 오른팔 번쩍, clap = 두 팔을 머리 위로 (뒤에서도 보이게) */
   function gestureArms(g) {
     const w = Math.min(1, g.t / 0.2, (1 - g.t) / 0.25);
     const L = [bones.upperarml, bones.lowerarml];
@@ -171,7 +192,12 @@ export function createModelAvatar(scene, initialName) {
     // 모델 왼쪽(.l)이 화면 어느 쪽인지 몰라도 되게: 팔 위치로 바깥 방향을 정함
     holder.getWorldPosition(_a);
     const out = (b) => (b.getWorldPosition(_b).x > _a.x ? 1 : -1);
-    if (g.kind === 'fight') {
+    if (g.kind === 'fight' && waveTracks.length) {
+      const { from, to } = kit.wave;
+      const t = from + g.t * (to - from);
+      for (const { bone, interp } of waveTracks) bone.quaternion.slerp(_q.fromArray(interp.evaluate(t)), w);
+      holder.updateMatrixWorld(true);
+    } else if (g.kind === 'fight') {
       const pump = Math.sin(g.t * Math.PI * 4) * 0.15;
       aimBone(R[0], R[1], _up.set(out(R[0]) * (0.6 + pump), 1, 0).normalize(), w);
     } else {
@@ -215,12 +241,15 @@ export function createModelAvatar(scene, initialName) {
       mixer.update(0);
       holder.updateMatrixWorld(true);
       if (gesture) gestureArms(gesture);
-      // 배번표: 가슴 뼈를 따라 출렁이고, 늘 뒤(+z)를 봄
+      // 배번표: 가슴 뼈를 따라 출렁이고, 등이 기울거나 돌면 같이 기울어 옷에 붙어 있게 (2026-12-11 사용자 요청)
       const chest = bones.chest;
       if (chest) {
         holder.worldToLocal(chest.getWorldPosition(_a));
+        // 기울기는 배번표가 붙는 등 가운데 뼈로 (가슴 뼈는 팔 흔들 때 더 비틀려 등에서 떠 보임)
+        const tilt = holderQuat(bones.back ?? chest).multiply(_q.copy(chestRest).invert()); // 선 자세에서 얼마나 돌았나
         const [up, back] = kit.bib();
-        plate.position.set(_a.x, _a.y + up, _a.z + back);
+        plate.quaternion.copy(tilt);
+        plate.position.copy(_a).add(_b.set(0, up, back).applyQuaternion(tilt));
       }
     },
   };

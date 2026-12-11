@@ -1,5 +1,5 @@
 // Meshy 캐릭터 줄이기: 쓰는 동작만, 서 있기(Idle) 자세 만들기, 색 그림만 1024 webp, 양자화
-// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 [BASE=채운그림.png] [TEX=1024] node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03
+// 실행: @gltf-transform/core·extensions·functions, sharp가 깔린 폴더에서 [BASE=채운그림.png] [TEX=1024] node meshyopt.mjs 원본.glb 결과.glb Walking Running Run_02 Run_03 Hello_Run
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, quantize, textureCompress } from '@gltf-transform/functions';
